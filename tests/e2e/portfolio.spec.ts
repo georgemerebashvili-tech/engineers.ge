@@ -69,6 +69,12 @@ const PLACEHOLDERS =
 const openPortfolio = async (page: Page) => {
   const response = await page.goto(PAGE);
   await page.waitForFunction(() => document.querySelector('header')?.parentElement?.style.getPropertyValue('--top-h') !== '');
+  // measure in the page's own font: next/font swaps Noto Sans Georgian in when it arrives (display: swap), and what is
+  // measured before that is the fallback's width
+  await page.waitForFunction(async () => {
+    await document.fonts.ready;
+    return Array.from(document.fonts).some((face) => face.family.includes('Noto Sans Georgian') && face.status === 'loaded');
+  });
   return response;
 };
 
