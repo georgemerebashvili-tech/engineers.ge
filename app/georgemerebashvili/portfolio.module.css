@@ -1287,9 +1287,10 @@
   height: 100%;
   color: #102944;
   /* as large as before, but never wider than its tile: a long name (engineers.ge, 12 letters) is set smaller than a
-     short one (STEPUP). --chars is the name's length (portfolio.tsx); 1.55 = 1 / (~0.63em a letter, this weight and
-     spacing, measured), with a little room to spare */
-  font-size: min(clamp(14px, 1.4vw, 20px), calc(100cqi / var(--chars, 6) * 1.55));
+     short one (STEPUP). --chars is the name's length (portfolio.tsx); --fit = 1 / the width of a letter in em, with
+     room to spare. A letter with this weight and spacing is 0.645em on a Mac but 0.661em on Linux Chrome (CI,
+     13.12.2026: engineers.ge 105.9px in a 103.4px tile at 1100px with 1.55), so 1.45: ~4px to spare on Linux. */
+  font-size: min(clamp(14px, 1.4vw, 20px), calc(100cqi / var(--chars, 6) * var(--fit, 1.45)));
   font-weight: 800;
   letter-spacing: .08em;
   white-space: nowrap;
@@ -1651,7 +1652,10 @@
   .root .heroStats li .heroStatIcon { width: 20px; height: 20px; }
   .root .heroStats li[data-wide] { grid-column: 1 / -1; }
   .root .heroStats strong { font-size: 20px; line-height: 24px; }
-  .root .heroStats li > span { font-size: 11px; line-height: 16px; }
+  /* 10px under 1512px: at 11px „პროფილური პარტნიორი“ needs 152px on Linux Chrome (CI, 13.12.2026) and ~143px on a
+     Mac, and these tiles are 144-145px wide at 1280 and 1440 — cut on every Linux screen. At 10px it has 6-7px to spare
+     on Linux. 11px from 1512px, where the tiles are wider (the owner's screen, unchanged). */
+  .root .heroStats li > span { font-size: 10px; line-height: 16px; }
   .root .companyGroup { width: 100%; max-width: none; }
   .root .companyCards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   /* the logo alone, 48px tall as in the wide hero's rail, in the middle of its 80px card (its name, under it until
@@ -1708,6 +1712,7 @@
   }
   @media (min-width: 1512px) {
     .root .heroStats { margin-inline: 48px; }
+    .root .heroStats li > span { font-size: 11px; }
   }
   .root .companyGroup { grid-area: companies; align-self: stretch; margin: 16px 0; padding-right: 24px; border-right: 1px solid #ffffff1f; }
   .root .companyCards { height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 0; }
@@ -1726,7 +1731,7 @@
   .root .heroCopy .companyThumb { flex: 0 0 64px; height: 64px; padding: 0; background: none; box-shadow: none; }
   /* owner, 13.12.2026: „ლოგოები გაზარდე სიმეტრიულად“ — every logo as wide as the rail's cell, edge to edge (they were
      98-111px of its 127): a logo file fills it as far as its 64px height lets it, a wordmark spreads its letters over it */
-  .root .heroCopy .companyWordmark { justify-content: space-between; letter-spacing: 0; }
+  .root .heroCopy .companyWordmark { justify-content: space-between; letter-spacing: 0; --fit: 1.55; }
 }
 
 /* The e-mail and LinkedIn links (contact-links.tsx): two icons in the header, icon and address in the contact. */

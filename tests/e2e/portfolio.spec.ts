@@ -1676,12 +1676,17 @@ test.describe('the career in numbers beside the hero text', () => {
         cardsTo: round(cards[cards.length - 1].right - listBox.right),
         cardsOnPadding: round(copyBox.bottom - padding - cards[0].bottom),
         headlineLines: lines('h2'),
-        // each cut label by name, its scrollWidth/clientWidth and how far it runs past its tile
+        // each label with under 4px to spare, by name: its text's width/its own, how far it runs past its tile. 4px,
+        // not 0: Linux Chrome sets the same text ~6% wider than a Mac (CI, 13.12.2026), so a label that just fits here
+        // is cut there
         cut: Array.from(list.querySelectorAll('li > strong, li > span'))
-          .filter(
-            (element) => element.scrollWidth > element.clientWidth + 1 || element.getBoundingClientRect().right > element.parentElement!.getBoundingClientRect().right + 0.5
-          )
-          .map((element) => `${element.textContent}: ${element.scrollWidth}/${element.clientWidth}, ${round(element.getBoundingClientRect().right - element.parentElement!.getBoundingClientRect().right)}`)
+          .map((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return {element, text: range.getBoundingClientRect().width, past: element.getBoundingClientRect().right - element.parentElement!.getBoundingClientRect().right};
+          })
+          .filter(({element, text, past}) => text > element.clientWidth - 4 || past > 0.5)
+          .map(({element, text, past}) => `${element.textContent}: ${round(text)}/${element.clientWidth}, ${round(past)}`)
       };
     });
   };
@@ -1784,10 +1789,15 @@ test.describe('the career in numbers beside the hero text', () => {
         tileHeights: [...new Set(tiles.map((tile) => round(tile.height)))],
         gapsAcross: [...new Set([0, 1, 2].map((index) => round(tiles[index + 1].left - tiles[index].right)))],
         orangeLines: copy.querySelectorAll('[class*="orangeLine"]').length,
-        // each cut label by name, its scrollWidth/clientWidth and how far it runs past its tile
+        // each label with under 4px to spare, by name (see the same check above)
         cut: Array.from(list.querySelectorAll('li > strong, li > span'))
-          .filter((element) => element.scrollWidth > element.clientWidth + 1 || box(element).right > box(element.parentElement!).right + 0.5)
-          .map((element) => `${element.textContent}: ${element.scrollWidth}/${element.clientWidth}, ${round(box(element).right - box(element.parentElement!).right)}`)
+          .map((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return {element, text: range.getBoundingClientRect().width, past: box(element).right - box(element.parentElement!).right};
+          })
+          .filter(({element, text, past}) => text > element.clientWidth - 4 || past > 0.5)
+          .map(({element, text, past}) => `${element.textContent}: ${round(text)}/${element.clientWidth}, ${round(past)}`)
       };
     });
   };
