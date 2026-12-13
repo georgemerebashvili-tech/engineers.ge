@@ -471,6 +471,14 @@ test.describe('portfolio page on a phone', () => {
     }
   });
 
+  test('the portrait fills its box with no empty band above or below it', async ({page}) => {
+    await page.goto(PAGE);
+    const layout = await heroLayout(page);
+    // the box had the ratio 1120/1366 while portrait.webp is 1148x1371: a ~10px band on a 390px phone
+    expect(Math.abs(layout.portraitWidth - layout.pictureWidth)).toBeLessThanOrEqual(1);
+    expect(Math.abs(layout.portraitHeight - layout.pictureHeight)).toBeLessThanOrEqual(1);
+  });
+
   test('the company logos fit their cards', async ({page}) => {
     await page.goto(PAGE);
     const logos = page.getByRole('group', {name: 'კომპანიები'}).locator('img');
@@ -498,6 +506,109 @@ test.describe('portfolio page on a phone', () => {
       expect(drawn.artworkWidth, `logo ${index}`).toBeGreaterThanOrEqual(40);
       expect(drawn.artworkHeight, `logo ${index}`).toBeGreaterThanOrEqual(10);
     }
+  });
+});
+
+/**
+ * Where the hero draws the portrait and its copy, and how far down the year strip's milestone icons reach.
+ * The portrait is object-fit: contain, so its drawn size is computed from its own pixels, not read off the box.
+ */
+const heroLayout = async (page: Page) => {
+  const portrait = page.locator('#home img').first();
+  await expect.poll(() => portrait.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  return page.evaluate(() => {
+    const hero = document.getElementById('home')!;
+    const picture = hero.children[0].getBoundingClientRect();
+    const copyElement = hero.children[1];
+    const copy = copyElement.getBoundingClientRect();
+    const img = hero.querySelector('img')!;
+    const box = img.getBoundingClientRect();
+    const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+    const lines = [...copyElement.children].map((child) => child.getBoundingClientRect());
+    const icons = [...document.querySelectorAll('#timeline [class*="milestoneIcons"]')].map(
+      (element) => element.getBoundingClientRect().bottom
+    );
+    return {
+      heroHeight: hero.getBoundingClientRect().height,
+      pictureLeft: picture.left,
+      pictureWidth: picture.width,
+      pictureHeight: picture.height,
+      portraitLeft: box.left + (box.width - img.naturalWidth * scale) / 2,
+      portraitWidth: img.naturalWidth * scale,
+      portraitHeight: img.naturalHeight * scale,
+      copyLeft: copy.left,
+      // room left above the first and below the last line of the copy: negative = clipped by the hero
+      copyRoomTop: Math.min(...lines.map((line) => line.top)) - copy.top,
+      copyRoomBottom: copy.bottom - Math.max(...lines.map((line) => line.bottom)),
+      iconCount: icons.length,
+      iconsBottom: Math.max(...icons),
+      viewportHeight: innerHeight
+    };
+  });
+};
+
+/**
+ * Owner, 13.12.2026: the portrait goes to the left edge and the hero a little lower, so the timeline shows on
+ * the first screen. 1512x744 is the owner's own window, where the hero was 575px and the milestone icons ended at
+ * 747px, below the screen, with a 77px empty band on each side of the portrait.
+ */
+test.describe('portfolio hero on the owner\'s laptop window', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  for (const lang of ['ka', 'en'] as const) {
+    test(`${lang}: the portrait touches the left edge and the year strip is on the first screen`, async ({page, context, baseURL}) => {
+      await context.addCookies([{name: 'lang', value: lang, url: baseURL ?? 'http://localhost:3001'}]);
+      await page.goto(PAGE);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      const layout = await heroLayout(page);
+
+      // the portrait fills its column edge to edge: no empty band beside it, so the copy starts where it ends
+      expect(layout.pictureLeft).toBe(0);
+      expect(Math.abs(layout.portraitLeft - layout.pictureLeft)).toBeLessThanOrEqual(1);
+      expect(Math.abs(layout.portraitWidth - layout.pictureWidth)).toBeLessThanOrEqual(1);
+      expect(Math.abs(layout.portraitHeight - layout.pictureHeight)).toBeLessThanOrEqual(1);
+      expect(Math.abs(layout.copyLeft - layout.pictureWidth)).toBeLessThanOrEqual(1);
+
+      // a little lower, not a different page: 575px before, 540px now
+      expect(layout.heroHeight).toBeLessThan(575);
+      expect(layout.heroHeight).toBeGreaterThanOrEqual(480);
+
+      // the whole year strip, milestone icons included, is on the first screen
+      expect(layout.iconCount).toBeGreaterThan(0);
+      expect(layout.iconsBottom).toBeLessThanOrEqual(layout.viewportHeight);
+
+      // the lower hero keeps air around its copy (the company cards are its last line): with the design's old
+      // gaps the copy filled the 540px hero to the pixel, the name touching the top edge
+      expect(layout.copyRoomTop).toBeGreaterThanOrEqual(16);
+      expect(layout.copyRoomBottom).toBeGreaterThanOrEqual(16);
+    });
+  }
+});
+
+test.describe('portfolio hero on a small laptop window', () => {
+  test.use({viewport: {width: 1280, height: 720}});
+
+  test('the hero copy is not clipped', async ({page}) => {
+    await page.goto(PAGE);
+    const layout = await heroLayout(page);
+    // with the design's old gaps the copy was 10px taller than the 486px hero here: the top of the name was cut off
+    expect(layout.copyRoomTop).toBeGreaterThanOrEqual(0);
+    expect(layout.copyRoomBottom).toBeGreaterThanOrEqual(0);
+  });
+});
+
+test.describe('portfolio hero on a tall window', () => {
+  test.use({viewport: {width: 1920, height: 1080}});
+
+  test('keeps the design\'s full 620px hero and the portrait still fills its column', async ({page}) => {
+    await page.goto(PAGE);
+    const layout = await heroLayout(page);
+    expect(layout.heroHeight).toBe(620);
+    expect(layout.pictureLeft).toBe(0);
+    expect(Math.abs(layout.portraitWidth - layout.pictureWidth)).toBeLessThanOrEqual(1);
+    expect(Math.abs(layout.portraitHeight - layout.pictureHeight)).toBeLessThanOrEqual(1);
+    expect(layout.copyRoomTop).toBeGreaterThanOrEqual(0);
+    expect(layout.copyRoomBottom).toBeGreaterThanOrEqual(0);
   });
 });
 

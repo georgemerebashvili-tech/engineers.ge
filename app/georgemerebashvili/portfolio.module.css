@@ -840,8 +840,8 @@
 }
 .root :global(#years) .yearItem { flex: 0 0 96px; min-width: 96px; box-sizing: border-box; text-align: center; }
 
-/*Avoid cutting portrait subjects off. Keep source aspect ratio.*/
-.root .hero { height: clamp(480px,38vw,620px); grid-template-columns: minmax(0,42%) minmax(0,58%); }
+/*Avoid cutting portrait subjects off. Keep source aspect ratio.
+  (Desktop hero height and columns: see "Owner revision 13.12.2026" at the end of the file.)*/
 .root .heroPicture { display: flex; align-items: center; justify-content: center; background: #10253d; }
 .root .heroPicture img { width: 100%; height: 100%; object-fit: contain; object-position: center center; filter: none; }
 @media (max-width: 950px) {
@@ -849,7 +849,7 @@
 }
 @media (max-width: 700px) {
   .root .hero { display: flex; flex-direction: column; height: auto; min-height: 0; }
-  .root .heroPicture { height: auto; aspect-ratio: 1120/1366; max-height: none; }
+  .root .heroPicture { height: auto; aspect-ratio: 1148/1371; max-height: none; }
   .root .heroPicture img { width: 100%; height: 100%; object-fit: contain; }
   .root :global(#years) .yearItem { flex-basis: 84px; min-width: 84px; }
   .root :global(#years) {
@@ -991,4 +991,26 @@
   object-fit: contain;
   border-radius: 12px;
   justify-self: end;
+}
+
+/* ---- Owner revision 13.12.2026: portrait flush left, hero a little lower, timeline on the first screen ----
+ * The picture column is exactly as wide as the portrait (portrait.webp is 1148x1371) at the hero's height, so the
+ * photo touches the left edge with no empty band beside it, and the copy moves left with it.
+ * The hero keeps its 38vw (480-620px) size and only gives way on a short window: 100svh minus the 52px header and
+ * the 152px the year strip needs under the hero (120px to the bottom of the milestone icons + 32px of air).
+ * Measured on the owner's 1512x744 window: hero 575 -> 540px, milestone icons end at 713px (were 747px, cut off).
+ * The copy's vertical gaps are tightened so it fits the lower hero without being clipped. */
+@media (min-width: 951px) {
+  .root .hero {
+    --hero-h: clamp(480px, min(38vw, 100svh - 204px), 620px);
+    height: var(--hero-h);
+    min-height: 0;
+    grid-template-columns: calc(var(--hero-h) * 1148 / 1371) minmax(0,1fr);
+  }
+  .root .heroCopy { padding-top: 16px; padding-bottom: 16px; }
+  .root .heroSubtitle { margin-top: 8px; }
+  .root .heroCopy .orangeLine { margin-top: 16px; margin-bottom: 16px; }
+  .root .heroCopy h2 { margin-bottom: 16px; }
+  .root .futureStatement { margin-top: 0; margin-bottom: 16px; }
+  .root .companyGroup { margin-top: 16px; }
 }
