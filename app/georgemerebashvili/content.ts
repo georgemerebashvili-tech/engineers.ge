@@ -48,13 +48,17 @@ export const HERO = {
   portraitAlt: 'გიორგი მერებაშვილის პორტრეტი ოფისში',
   /** Lines of the h1 (the design joined them with <br>). */
   nameLines: {ka: ['გიორგი', 'მერებაშვილი'], en: ['Giorgi', 'Merebashvili']},
-  // owner, 13.12.2026: „Sazeo-ზე აქცენტი მოხსენი“ — „• Sazeo-ს დამფუძნებელი“ removed
-  subtitle: bi('ინჟინერი • მეწარმე', 'Engineer • Entrepreneur'),
+  // no subtitle under the name: „ინჟინერი • მეწარმე“ went at the owner's word, 13.12.2026 (on the logos' rail: „წაშალე“)
   headline: bi('პროექტიდან მომსახურებამდე', 'From design to service'),
   future: bi('ერთად შევქმნათ უკეთესი მომავალი', 'Let’s build a better future together'),
-  cta: bi('ჩემი ისტორია', 'My story'),
-  companiesAriaLabel: bi('კომპანიები', 'Companies'),
-  companiesTitle: bi('კომპანიები და საქმიანობის მიმართულებები', 'Companies and ventures')
+  // owner, 13.12.2026, on the „ჩემი ისტორია“ button: „ეს წაშალე და დააწერე მუდმივი ზრდის 24 წელი“, then, with an arrow
+  // from it to the strip's „პროფესიული გზა · 14 წელი“: „იდენტური რომ იყოს, სისტემიდან იღებდეს მონაცემებს“ — the years
+  // are counted from professionSince (the first uploaded work), as the strip's are; with no work uploaded there is no
+  // line. The number sits between the two halves of each language.
+  growth: {ka: ['მუდმივი ზრდის ', ' წელი'], en: ['', ' years of constant growth']},
+  // the group's name for a screen reader; its visible heading went at the owner's word, 13.12.2026: „კომპანიები და
+  // საქმიანობის მიმართულებები — ეს ტექსტი წაშალე“
+  companiesAriaLabel: bi('კომპანიები', 'Companies')
 } as const;
 
 export type PortfolioImage = {src: string; width: number; height: number};
@@ -62,41 +66,63 @@ export type PortfolioImage = {src: string; width: number; height: number};
 /**
  * Company logos (public/georgemerebashvili/logos), WebP with alpha, cut at 2x of the largest size
  * they are shown at: the KAYA wordmark (cropped to its ink, 420x66) in a ~210px card slot, the
- * Sazeo app mark (256x256) at 128px in the Sazeo section.
+ * Sazeo wordmark (384x81, from the owner's sazeo.io/assets/sazeo-logo.556c2f84f0.png, 13.12.2026: „ეს ლოგო“) in its
+ * company card.
  */
 export const LOGOS = {
   kaya: {src: '/georgemerebashvili/logos/kaya.webp', width: 420, height: 66},
-  sazeo: {src: '/georgemerebashvili/logos/sazeo.webp', width: 256, height: 256},
-  // engineers.ge's own mark (app/icon.svg of this site)
-  engineers: {src: '/georgemerebashvili/logos/engineers.svg', width: 32, height: 32}
+  sazeo: {src: '/georgemerebashvili/logos/sazeo-wordmark.webp', width: 384, height: 81},
+  // the owner's kaya-engineering.com/wp-content/uploads/2025/09/KAIAA.png (13.12.2026), white on navy, redrawn as
+  // kaya.webp's one blue on transparency so that it is dimmed as the other logos are
+  kayaEngineering: {src: '/georgemerebashvili/logos/kaya-engineering.webp', width: 360, height: 118}
 } as const satisfies Record<string, PortfolioImage>;
 
 /**
  * Owner, 13.12.2026, beside the three cards: „stepup და ენჯინეერს.გე — ინჟინრების ონლაინ პლატფორმა“.
- * A company with no logo file yet (Stepup) shows its name set as a wordmark on the tile; `note` is what the
- * company is, as the card's tooltip.
+ * A company with no logo file (Stepup; engineers.ge, whose „E“ mark went at „ენჯინეერს.გე დააწერე“) shows its
+ * `wordmark` set as text on the tile; `note` is what the company is, as the card's tooltip.
+ * The order is the work's own (owner, 13.12.2026: „კომპანიები ლოგიკურად დაალაგე: ცოდნის გაზიარება, პროექტირება,
+ * წარმოება, მონტაჟები“, each named on his picture — engineers.ge, Stepup, KAYA, KAYA Engineering, then Sazeo's
+ * automation). What each does is not written under its logo: the line was tried and taken off the same day
+ * („არ ვარგა, ეგ ტექსტი მოაშორე — მონტაჟები და აშ“).
+ * `url`: „ლოგოებს … რომ დააჭერ საიტი ცალკე ფანჯარაში გახსენი“ — the card opens the company's site in a new tab. Only
+ * addresses that answered on 13.12.2026 are here (kaya.ge, sazeo.io, kaya-engineering.com, engineers.ge); stepup.ge
+ * has no DNS record, so Stepup's card is not a link until the owner gives an address.
  */
 export const COMPANIES: ReadonlyArray<{
   name: string;
   monogram: string;
   note?: Bilingual;
+  url?: string;
   logo?: {alt: Bilingual; image: PortfolioImage};
+  wordmark?: string;
 }> = [
-  {name: 'KAYA', monogram: 'K', logo: {alt: bi('KAYA ლოგო', 'KAYA logo'), image: LOGOS.kaya}},
-  // not highlighted any more (owner, 13.12.2026: „Sazeo-ზე აქცენტი მოხსენი“)
-  {name: 'Sazeo', monogram: 'S', logo: {alt: bi('Sazeo ლოგო', 'Sazeo logo'), image: LOGOS.sazeo}},
-  {
-    name: 'KAYA Engineering',
-    monogram: 'K',
-    // the image is the KAYA wordmark; the card's visible name says "KAYA Engineering"
-    logo: {alt: bi('KAYA ლოგო', 'KAYA logo'), image: LOGOS.kaya}
-  },
-  {name: 'Stepup', monogram: 'S'},
   {
     name: 'engineers.ge',
     monogram: 'E',
     note: bi('ინჟინრების ონლაინ პლატფორმა', "Engineers' online platform"),
-    logo: {alt: bi('engineers.ge ლოგო', 'engineers.ge logo'), image: LOGOS.engineers}
+    url: 'https://engineers.ge',
+    wordmark: 'engineers.ge'
+  },
+  {name: 'Stepup', monogram: 'S', wordmark: 'STEPUP'},
+  {
+    name: 'KAYA',
+    monogram: 'K',
+    url: 'https://kaya.ge',
+    logo: {alt: bi('KAYA ლოგო', 'KAYA logo'), image: LOGOS.kaya}
+  },
+  {
+    name: 'KAYA Engineering',
+    monogram: 'K',
+    url: 'https://kaya-engineering.com',
+    logo: {alt: bi('KAYA Engineering ლოგო', 'KAYA Engineering logo'), image: LOGOS.kayaEngineering}
+  },
+  // not highlighted any more (owner, 13.12.2026: „Sazeo-ზე აქცენტი მოხსენი“)
+  {
+    name: 'Sazeo',
+    monogram: 'S',
+    url: 'https://sazeo.io',
+    logo: {alt: bi('Sazeo ლოგო', 'Sazeo logo'), image: LOGOS.sazeo}
   }
 ];
 
@@ -294,6 +320,8 @@ export const TIMELINE_COPY = {
   prevYear: bi('წინა წელი', 'Previous year'),
   nextYear: bi('შემდეგი წელი', 'Next year'),
   directionsHeading: bi('ამ წლის მიმართულებები', 'Focus areas this year'),
+  firstWork: bi('პირველი ნამუშევარი', 'first work'),
+  firstWorksHeading: bi('პირველი ნამუშევარი', 'First work'),
   help: bi(
     'აირჩიე წელი ან გამოიყენე ისრები. მიმართულებაზე დაჭერით გაიხსნება დეტალები.',
     'Select a year or use the arrows. Select an area for details.'
@@ -312,6 +340,8 @@ export type YearRecord = {
   directions: Record<string, YearDirection>;
   /** The top 10 buildings that opened (or were designed) this year, from TOP_OBJECTS; each opens its dialog. */
   objects: readonly TopObject[];
+  /** The directions whose first work is in this year (DIRECTION_LINES); each first work opens its viewer. */
+  firsts: readonly DirectionLine[];
 };
 
 const dir = (text: string): YearDirection => ({text, photos: []});
@@ -320,7 +350,7 @@ const dir = (text: string): YearDirection => ({text, photos: []});
  * Years with a written story: the two verified ones (the design's timelineData, as written). A
  * milestone year with nothing more to say needs no record here: yearRecord() builds its card from MILESTONES.
  */
-const TIMELINE_DATA: Record<number, Omit<YearRecord, 'objects'>> = {
+const TIMELINE_DATA: Record<number, Omit<YearRecord, 'objects' | 'firsts'>> = {
   2018: {
     title: 'კომპანიის დაარსება',
     text: '2018 წელს დაარსდა შპს „ციფრული მართვის ტექნოლოგიები“ (ს/კ 405285926). ბრენდის განვითარების გზა: DMT → Sazero → Sazeo.',
@@ -343,47 +373,65 @@ const TIMELINE_DATA: Record<number, Omit<YearRecord, 'objects'>> = {
   }
 };
 
-export type MilestoneIcon = 'baby' | 'school' | 'graduation' | 'briefcase' | 'building';
+export type MilestoneIcon = 'baby' | 'school' | 'graduation' | 'briefcase';
 
 type Milestone = {icon: MilestoneIcon; label: Bilingual};
 
-/** The design's milestone map of his life. */
+/**
+ * The design's milestone map of his life. The two degrees name their fields (owner, 13.12.2026: „პროფესია
+ * თბოაირმომარაგება ვენტილაციის ინჟინერი მაგისტრატურა და ეკონომიკური ინფორმატიკა ბაკალავრიატი სადმე დავაწეროთ“; under
+ * the hero's subtitle first, then „ეს ზედმეტია, ძაან გადატვირთულია“ — so here, on the years they began).
+ */
 const LIFE_MILESTONES: Record<number, readonly Milestone[]> = {
   1987: [{icon: 'baby', label: bi('დაბადება', 'Birth')}],
   1992: [{icon: 'school', label: bi('სკოლა', 'School')}],
   2005: [
-    {icon: 'graduation', label: bi('უნივერსიტეტი', 'University')},
+    {icon: 'graduation', label: bi('ბაკალავრიატი — ეკონომიკური ინფორმატიკა', 'Bachelor’s degree — Economic informatics')},
     {icon: 'briefcase', label: bi('სამუშაო / მეწარმეობა', 'Work / entrepreneurship')}
   ],
-  2008: [{icon: 'graduation', label: bi('მაგისტრატურა', "Master's degree")}]
+  2008: [
+    {
+      icon: 'graduation',
+      label: bi(
+        'მაგისტრატურა — თბოაირმომარაგებისა და ვენტილაციის ინჟინერი',
+        'Master’s degree — Heating, gas supply and ventilation engineering'
+      )
+    }
+  ]
 };
 
 /**
- * The icons under the strip: his life's milestones, then a building for each top 10 object in the year it opened (a
- * design: the year of the design), owner 13.12.2026: „რომელ წელს გაიხსნა და შესაბამისად დროის გრაფიკში ჩასვი“. An
- * object with no published year is not on the strip. Every year here is on the strip, with or without a written record.
+ * The icons under the strip: his life's milestones only. A top 10 building is on the strip in the year it opened (a
+ * design: the year of the design; owner 13.12.2026: „რომელ წელს გაიხსნა და შესაბამისად დროის გრაფიკში ჩასვი“), first
+ * with a building icon, then without one: „უნივერსიტეტის მერე იკონები მოვშალოთ და ხაზები შემოვიტანოთ“ (DIRECTION_LINES).
  */
-export const MILESTONES: Record<number, readonly Milestone[]> = (() => {
-  const all: Record<number, Milestone[]> = Object.fromEntries(
-    Object.entries(LIFE_MILESTONES).map(([year, list]) => [year, [...list]])
-  );
-  for (const top of TOP_OBJECTS) {
-    if (top.year === undefined) continue;
-    (all[top.year] ??= []).push({icon: 'building', label: top.name});
-  }
-  return all;
-})();
+export const MILESTONES: Record<number, readonly Milestone[]> = LIFE_MILESTONES;
 
-/** The strip offers exactly the years that have something to show: milestones and written records. */
-export const YEAR_VALUES: readonly number[] = [
-  ...new Set([...Object.keys(MILESTONES), ...Object.keys(TIMELINE_DATA)].map(Number))
-].sort((a, b) => a - b);
+export type LifePhase = {key: 'childhood' | 'awareness' | 'profession'; from: number; label: Bilingual};
 
 /**
- * The year the page opens on: 2018 (the company's founding) while the strip offers it, otherwise
- * the latest year, so that an edit of the years can never leave the page with no selected year.
+ * The colored line under the strip (owner, 13.12.2026: „რაღაცა ასეთი ფერადი ხაზი მინდა იყოს წლებით ბავშვობა მერე
+ * გააზრება მერე პროფესიული ცხოვრება“, drawn under 1987–1992, 2005–2008 and from 2015 to the end, the last one signed
+ * „პროფესიული გზა 23 წელი“). A strip year belongs to the last phase that starts on or before it. The professional
+ * years are not typed in: they are counted from the first year of what is uploaded as his work (professionSince).
  */
-export const DEFAULT_YEAR: number = YEAR_VALUES.includes(2018) ? 2018 : YEAR_VALUES[YEAR_VALUES.length - 1];
+export const LIFE_PHASES: readonly LifePhase[] = [
+  {key: 'childhood', from: 1987, label: bi('ბავშვობა', 'Childhood')},
+  {key: 'awareness', from: 2005, label: bi('გააზრება', 'Coming of age')},
+  {key: 'profession', from: 2009, label: bi('პროფესიული გზა', 'Professional path')}
+];
+
+export const phaseOf = (year: number): LifePhase | undefined => LIFE_PHASES.findLast((phase) => phase.from <= year);
+
+/**
+ * „პროფესიული გზა · 23 წელი“: the professional phase's label carries its years from `since` (professionSince) to today;
+ * with nothing uploaded yet it is the name alone, never a made-up number.
+ */
+export const phaseLabel = (phase: LifePhase, lang: Lang, thisYear: number, since: number | undefined): string =>
+  phase.key === 'profession' && since !== undefined
+    ? `${pick(phase.label, lang)} · ${pick(STATS_COPY.years(thisYear - since), lang)}`
+    : pick(phase.label, lang);
+
 
 /**
  * Record for a year of YEAR_VALUES, with the top 10 objects of that year. A milestone year without a written record is
@@ -391,17 +439,24 @@ export const DEFAULT_YEAR: number = YEAR_VALUES.includes(2018) ? 2018 : YEAR_VAL
  */
 export function yearRecord(year: number): YearRecord {
   const objects = TOP_OBJECTS.filter((top) => top.year === year);
+  const firsts = DIRECTION_LINES.filter((line) => line.from === year);
   const written = TIMELINE_DATA[year];
-  if (written) return {...written, objects};
+  if (written) return {...written, objects, firsts};
   const milestones = MILESTONES[year] ?? [];
-  const labels = milestones.map(({label}) => label);
-  const onlyObjects = objects.length > 0 && milestones.every(({icon}) => icon === 'building');
+  const named = [...milestones.map(({label}) => label), ...objects.map(({name}) => name)];
+  // a year with nothing but a direction's first work is titled by it: „პროექტირება — პირველი ნამუშევარი“
+  const labels =
+    named.length > 0
+      ? named
+      : firsts.map(({label}) => bi(`${label.ka} — ${TIMELINE_COPY.firstWork.ka}`, `${label.en} — ${TIMELINE_COPY.firstWork.en}`));
+  const onlyObjects = objects.length > 0 && milestones.length === 0;
   return {
     title: bi(labels.map((label) => label.ka).join(' · '), labels.map((label) => label.en).join(' · ')),
     text: onlyObjects && objects.length === 1 ? objects[0].text : '',
     tag: onlyObjects ? TOP_COPY.nav.en : undefined,
     directions: {},
-    objects
+    objects,
+    firsts
   };
 }
 
@@ -464,6 +519,12 @@ export const DISCIPLINES: Record<Discipline, {code: string; title: Bilingual}> =
 };
 
 /**
+ * Whose building an engineering work was done on (owner, 13.12.2026: „ობიექტი 19 რომ წერია, იყოს 19 კომერციული ობიექტი
+ * და 12 კერძო“): a home or an apartment block is private, every other building commercial.
+ */
+export type ObjectKind = 'commercial' | 'private';
+
+/**
  * A work card: its photo on top, its name and year under it, what it involved in the corner. Its dialog shows the
  * photo with an annotation beside it (owner, 13.12.2026: „რა ობიექტია, სადაა, რამდენი ფართია“).
  */
@@ -474,6 +535,8 @@ export type WorkCard = {
   place?: Bilingual;
   /** its floor area, m² */
   area?: number;
+  /** whose building it is; every engineering work has one, a manufactured piece or a „სხვადასხვა“ entry none */
+  kind?: ObjectKind;
   year: number;
   disciplines: readonly Discipline[];
   /** what the detail dialog says under the photo */
@@ -511,6 +574,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('თბილისი', 'Tbilisi'),
       area: 12400,
       year: 2019,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('ვენტილაციის, გათბობისა და ელექტრომომარაგების პროექტი.', 'Ventilation, heating and power supply design.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/CAD_computer-aided_design.jpg/500px-CAD_computer-aided_design.jpg', width: 500, height: 347, credit: 'Toolpathsubmanu · CC BY-SA 4.0 · Wikimedia Commons'}
@@ -520,6 +584,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('ბათუმი', 'Batumi'),
       area: 8600,
       year: 2021,
+      kind: 'commercial',
       disciplines: ['mechanical'],
       text: bi('გათბობა-გაგრილების სისტემის სამგანზომილებიანი მოდელი.', 'A 3D model of the heating and cooling system.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/BricsCAD_User_Interface.jpg/500px-BricsCAD_User_Interface.jpg', width: 500, height: 281, credit: 'User id 5544332 · CC BY-SA 4.0 · Wikimedia Commons'}
@@ -529,6 +594,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('რუსთავი', 'Rustavi'),
       area: 6200,
       year: 2016,
+      kind: 'commercial',
       disciplines: ['mechanical'],
       text: bi('სავენტილაციო დანადგარების სამონტაჟო ნახაზები.', 'Installation drawings for the ventilation plant.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Shaft_drawing.jpg/500px-Shaft_drawing.jpg', width: 500, height: 356, credit: 'Ingener-k0nstruktor · CC BY-SA 4.0 · Wikimedia Commons'}
@@ -538,6 +604,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('თბილისი', 'Tbilisi'),
       area: 24000,
       year: 2023,
+      kind: 'private',
       disciplines: ['mechanical', 'electrical'],
       text: bi('შიდა საინჟინრო ქსელების სრული პროექტი.', 'Full design of the building services.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Engineer_working_on_CAD_workstation_with_light_pen_Hughes_Aircraft_Company.jpg/500px-Engineer_working_on_CAD_workstation_with_light_pen_Hughes_Aircraft_Company.jpg', width: 500, height: 388, credit: 'Hughes Aircraft Company · Public domain · Wikimedia Commons'}
@@ -547,6 +614,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('ქუთაისი', 'Kutaisi'),
       area: 5400,
       year: 2014,
+      kind: 'commercial',
       disciplines: ['mechanical'],
       text: bi('გათბობისა და ვენტილაციის პროექტი.', 'Heating and ventilation design.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Seattle_-_University_Bridge_blueprint%2C_1915_%2849781358396%29.jpg/500px-Seattle_-_University_Bridge_blueprint%2C_1915_%2849781358396%29.jpg', width: 500, height: 335, credit: 'Seattle Municipal Archives from Seattle, WA · CC BY 2.0 · Wikimedia Commons'}
@@ -595,6 +663,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('თბილისი', 'Tbilisi'),
       area: 32000,
       year: 2017,
+      kind: 'commercial',
       disciplines: ['mechanical'],
       text: bi('სავენტილაციო არხების მონტაჟი.', 'Installing the ventilation ducts.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Continued_installation_of_overhead_ductwork_in_the_HVAC_room_of_the_future_LIRR_concourse._%28CM014B%2C_03-11-2019%29_%2847387054561%29.jpg/500px-Continued_installation_of_overhead_ductwork_in_the_HVAC_room_of_the_future_LIRR_concourse._%28CM014B%2C_03-11-2019%29_%2847387054561%29.jpg', width: 500, height: 375, credit: 'MTA Capital Construction Mega Projects · CC BY 2.0 · Wikimedia Commons'}
@@ -604,6 +673,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('თბილისი', 'Tbilisi'),
       area: 18500,
       year: 2019,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('არხების, დანადგარებისა და კვების ხაზების მონტაჟი.', 'Ducts, plant and power lines installed.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/HVAC_duct_installation_in_the_future_LIRR_passenger_concourse._%28CM014B%2C_03-21-2019%29_%2833565522128%29.jpg/500px-HVAC_duct_installation_in_the_future_LIRR_passenger_concourse._%28CM014B%2C_03-21-2019%29_%2833565522128%29.jpg', width: 500, height: 375, credit: 'MTA Capital Construction Mega Projects · CC BY 2.0 · Wikimedia Commons'}
@@ -613,6 +683,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('თელავი', 'Telavi'),
       area: 14200,
       year: 2016,
+      kind: 'commercial',
       disciplines: ['mechanical'],
       text: bi('სპილენძის მილსადენის მონტაჟი.', 'Copper pipework installed.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Cu_pipe_leonard.jpg/500px-Cu_pipe_leonard.jpg', width: 500, height: 332, credit: 'Achim Hering · Public domain · Wikimedia Commons'}
@@ -622,6 +693,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('თბილისი', 'Tbilisi'),
       area: 9800,
       year: 2022,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('ჰაერის დამამუშავებელი დანადგარების დაყენება და მიერთება.', 'Air handling units set and connected.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Air_handling_units_in_large_commercial_building%2C_Brisbane.jpg/500px-Air_handling_units_in_large_commercial_building%2C_Brisbane.jpg', width: 500, height: 375, credit: 'Kgbo · CC BY-SA 4.0 · Wikimedia Commons'}
@@ -631,6 +703,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('ზუგდიდი', 'Zugdidi'),
       area: 3600,
       year: 2020,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('სახურავის დანადგარების მონტაჟი და გაშვება.', 'Rooftop units installed and commissioned.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Rooftop_Packaged_Units.JPG/500px-Rooftop_Packaged_Units.JPG', width: 500, height: 331, credit: 'P199 · Public domain · Wikimedia Commons'}
@@ -642,6 +715,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('ბათუმი', 'Batumi'),
       area: 41000,
       year: 2024,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('სამშენებლო სამუშაოების ტექნიკური ზედამხედველობა.', 'Technical supervision of the works.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Bird%27s_eye_view_of_LSST_construction_progress_%28rubin-dji-0029-0%29.jpg/500px-Bird%27s_eye_view_of_LSST_construction_progress_%28rubin-dji-0029-0%29.jpg', width: 500, height: 375, credit: 'Rubin Observatory/NSF/AURA · CC BY 4.0 · Wikimedia Commons'}
@@ -651,6 +725,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('გორი', 'Gori'),
       area: 4800,
       year: 2018,
+      kind: 'commercial',
       disciplines: ['mechanical'],
       text: bi('ხარისხის კონტროლი ობიექტზე.', 'Quality control on site.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Novo_Selo_Training_Area_Construction_%289826647%29.jpg/500px-Novo_Selo_Training_Area_Construction_%289826647%29.jpg', width: 500, height: 334, credit: 'U.S. Army photo by Hannah Mitchell · Public domain · Wikimedia Commons'}
@@ -660,6 +735,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('რუსთავი', 'Rustavi'),
       area: 22000,
       year: 2021,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('სამუშაოების შესაბამისობა პროექტთან.', 'Checking the works against the design.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Novo_Selo_Training_Area_Construction_%289826653%29.jpg/500px-Novo_Selo_Training_Area_Construction_%289826653%29.jpg', width: 500, height: 334, credit: 'U.S. Army photo by Hannah Mitchell · Public domain · Wikimedia Commons'}
@@ -669,6 +745,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('ქუთაისი', 'Kutaisi'),
       area: 15000,
       year: 2017,
+      kind: 'commercial',
       disciplines: ['mechanical'],
       text: bi('ობიექტის დათვალიერება და აქტები.', 'Site inspection and reports.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Mayhew_levee_repair_inspection_%2816142964469%29.jpg/500px-Mayhew_levee_repair_inspection_%2816142964469%29.jpg', width: 500, height: 333, credit: 'U.S. Army Corps of Engineers Sacramento District · Public domain · Wikimedia Commons'}
@@ -678,6 +755,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('თბილისი', 'Tbilisi'),
       area: 3900,
       year: 2025,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('ტექნიკური ოთახის მიღება-ჩაბარება.', 'Plant room handover.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Teknisk_rom_%28School_build._Lilleh._Norway_2024-09._Mechan._room_Air_ventil._Hot_water_Heat_recov._unit%29_Aggregat_Behandlet_tilluft_Avtrekksluft_Termometre_Isolerte_r%C3%B8r_kanaler_Stige_elkabler_etc_IMG_0347.jpg/500px-thumbnail.jpg', width: 500, height: 375, credit: 'Wolfmann · CC BY-SA 4.0 · Wikimedia Commons'}
@@ -689,6 +767,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('თბილისი', 'Tbilisi'),
       area: 12400,
       year: 2024,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('ჰაერის დამამუშავებელი დანადგარის სერვისი.', 'Air handling unit service.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Air_handling_unit.JPG/500px-Air_handling_unit.JPG', width: 500, height: 333, credit: 'P199 · Public domain · Wikimedia Commons'}
@@ -698,6 +777,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('ბორჯომი', 'Borjomi'),
       area: 7200,
       year: 2023,
+      kind: 'commercial',
       disciplines: ['mechanical'],
       text: bi('ფილტრების შეცვლა და გამართვა.', 'Filter change and tuning.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/HVAC_Air_Handler_Unit%2C_pic1.JPG/500px-HVAC_Air_Handler_Unit%2C_pic1.JPG', width: 500, height: 375, credit: 'Alf van Beem · CC0 · Wikimedia Commons'}
@@ -707,6 +787,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('ბათუმი', 'Batumi'),
       area: 16800,
       year: 2022,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('მონიტორინგი და დიაგნოსტიკა.', 'Monitoring and diagnostics.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Air_Handler_Unit_aanzuiging.JPG/500px-Air_Handler_Unit_aanzuiging.JPG', width: 500, height: 375, credit: 'Alf van Beem · CC0 · Wikimedia Commons'}
@@ -716,6 +797,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('რუსთავი', 'Rustavi'),
       area: 4600,
       year: 2021,
+      kind: 'commercial',
       disciplines: ['mechanical'],
       text: bi('საქვაბის სეზონური მომსახურება.', 'Seasonal boiler room service.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Boiler_room_in_a_high_school.jpg/500px-Boiler_room_in_a_high_school.jpg', width: 500, height: 375, credit: 'Braedencapaul · CC0 · Wikimedia Commons'}
@@ -725,6 +807,7 @@ export const WORK_ROWS_DEMO = {
       place: bi('ქუთაისი', 'Kutaisi'),
       area: 2100,
       year: 2020,
+      kind: 'commercial',
       disciplines: ['mechanical', 'electrical'],
       text: bi('სასაქვაბე მეურნეობისა და ავტომატიკის სერვისი.', 'Boiler plant and controls service.'),
       image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Boiler_Room.jpg/500px-Boiler_Room.jpg', width: 500, height: 334, credit: 'Joshua Crauswell · CC BY-SA 2.0 · Wikimedia Commons'}
@@ -781,14 +864,52 @@ export const WORK_ROWS: ReadonlyArray<{key: WorkRowKey; title: Bilingual; cards:
   {key: 'misc', title: bi('სხვადასხვა', 'Miscellaneous'), cards: WORK_ROWS_DEMO.misc}
 ];
 
+/**
+ * A line under the strip for each direction, from the year of its first work to today (owner, 13.12.2026, drawing two
+ * lines from 2015 and 2016 signed „მონტაჟები“ and „პროექტირება“: „საიდანაც ჩავწერთ მონტაჟები პირველი ობიექტი იქედან
+ * დაიწყოს მონტაჟები, საიდანაც წარმოება — იქედან გააჩინე წარმოების ხაზი და ა.შ.“). Nothing is typed in: a direction
+ * with no work has no line, and an earlier work moves its start. The „სხვადასხვა“ row is not a direction. Earliest
+ * first; directions that begin in the same year keep the menu's order.
+ */
+export type DirectionLine = {key: WorkRowKey; label: Bilingual; from: number; first: readonly WorkCard[]};
+export const directionLines = (rows: typeof WORK_ROWS = WORK_ROWS): DirectionLine[] =>
+  rows
+    .filter((row) => row.key !== 'misc' && row.cards.length > 0)
+    .map((row) => {
+      const from = Math.min(...row.cards.map((card) => card.year));
+      return {key: row.key, label: row.title, from, first: row.cards.filter((card) => card.year === from)};
+    })
+    .sort((a, b) => a.from - b.from);
+export const DIRECTION_LINES: readonly DirectionLine[] = directionLines();
+
+/**
+ * The strip offers exactly the years that have something to show: milestones, top 10 buildings, written records and
+ * the years a direction begins.
+ */
+export const YEAR_VALUES: readonly number[] = [
+  ...new Set([
+    ...Object.keys(MILESTONES).map(Number),
+    ...TOP_OBJECTS.flatMap((top) => top.year ?? []),
+    ...Object.keys(TIMELINE_DATA).map(Number),
+    ...DIRECTION_LINES.map((line) => line.from)
+  ])
+].sort((a, b) => a - b);
+
+/**
+ * The year the page opens on: 2018 (the company's founding) while the strip offers it, otherwise
+ * the latest year, so that an edit of the years can never leave the page with no selected year.
+ */
+export const DEFAULT_YEAR: number = YEAR_VALUES.includes(2018) ? 2018 : YEAR_VALUES[YEAR_VALUES.length - 1];
+
 /** The rows whose works are engineering on a building (not manufacturing, not the „სხვადასხვა“ row). */
 const ENGINEERING_ROWS: readonly WorkRowKey[] = ['design', 'installation', 'supervision', 'service'];
 
 export type WorkSummary = {
   /** every work on the page */
   works: number;
-  /** distinct buildings among the engineering works (a building designed and then supervised counts once) */
-  objects: number;
+  /** distinct buildings among the engineering works (a building designed and then supervised counts once), by kind */
+  commercialObjects: number;
+  privateObjects: number;
   designArea: number;
   installationArea: number;
   supervisionArea: number;
@@ -806,10 +927,13 @@ export const summarizeWorks = (rows: typeof WORK_ROWS): WorkSummary => {
   const cardsOf = (key: WorkRowKey) => rows.find((row) => row.key === key)?.cards ?? [];
   const engineering = ENGINEERING_ROWS.flatMap(cardsOf);
   const area = (key: WorkRowKey) => cardsOf(key).reduce((sum, card) => sum + (card.area ?? 0), 0);
+  const buildings = (kind: ObjectKind) =>
+    new Set(engineering.filter((card) => card.kind === kind).map((card) => `${card.object.ka}|${card.place?.ka ?? ''}`)).size;
   const first = (cards: readonly WorkCard[]) => (cards.length > 0 ? Math.min(...cards.map((card) => card.year)) : undefined);
   return {
     works: rows.reduce((sum, row) => sum + row.cards.length, 0),
-    objects: new Set(engineering.map((card) => `${card.object.ka}|${card.place?.ka ?? ''}`)).size,
+    commercialObjects: buildings('commercial'),
+    privateObjects: buildings('private'),
     designArea: area('design'),
     installationArea: area('installation'),
     supervisionArea: area('supervision'),
@@ -818,14 +942,49 @@ export const summarizeWorks = (rows: typeof WORK_ROWS): WorkSummary => {
   };
 };
 
+/**
+ * The year his professional path begins: the earliest year of anything uploaded as his work — a card in any row of
+ * works (the „სხვადასხვა“ row too: certificates and photos from the job) or a TOP 10 object (owner, 13.12.2026, of the
+ * „პროფესიული გზა · 23 წელი“ label: „დინამიური უნდა იყოს ეს ციფრი, რეალურ მონაცემებზე უნდა დაეყრდნოს — სისტემაში რასაც
+ * ავტვირთავთ“). A work added with an earlier year moves the label; with nothing uploaded there is no year.
+ */
+export const professionSince = (
+  rows: ReadonlyArray<{cards: readonly WorkCard[]}> = WORK_ROWS,
+  tops: readonly TopObject[] = TOP_OBJECTS
+): number | undefined => {
+  const years = [...rows.flatMap((row) => row.cards.map((card) => card.year)), ...tops.flatMap((top) => (top.year === undefined ? [] : [top.year]))];
+  return years.length > 0 ? Math.min(...years) : undefined;
+};
+
+/**
+ * The owner's own figures beside the ones added up from the works (owner, 13.12.2026: „სტატისტიკას დაუმატე ასევე
+ * ავტომატიზაციაში 7 წელი ასევე 2 გამოგონება 3 საერთაშორისო ჯილდო 50 + … პარტნიორი“, then „დაამატე სხვა ქარდიც 80 +
+ * თანამშრომელი“). The page holds no list behind them, so they are his word, typed in; automation is counted from 2019
+ * so that the 7 of 2026 moves on by itself.
+ */
+export const OWNER_FIGURES = {
+  automationSince: 2019,
+  inventions: 2,
+  internationalAwards: 3,
+  partners: '50+',
+  employees: '80+'
+} as const;
+
 export const STATS_COPY = {
   heading: bi('მოკლედ ციფრებში', 'In numbers'),
-  objects: bi('ობიექტი', 'projects'),
+  commercialObjects: bi('კომერციული ობიექტი', 'commercial projects'),
+  privateObjects: bi('კერძო ობიექტი', 'private projects'),
   designArea: bi('პროექტირება', 'designed'),
   installationArea: bi('მონტაჟი', 'installed'),
   supervisionArea: bi('ზედამხედველობა', 'supervised'),
   engineeringYears: bi('ინჟინერიაში', 'in engineering'),
   manufacturingYears: bi('წარმოებაში', 'in manufacturing'),
+  automationYears: bi('ავტომატიზაციაში', 'in automation'),
+  inventions: bi('გამოგონება', 'inventions'),
+  internationalAwards: bi('საერთაშორისო ჯილდო', 'international awards'),
+  // owner, 13.12.2026: „საერთაშორისო სიტყვა ადგილობრივი ამოიღე და დატოვე პროფილური პარტნიორი“
+  partners: bi('პროფილური პარტნიორი', 'industry partners'),
+  employees: bi('თანამშრომელი', 'employees'),
   years: (count: number) => bi(`${count} წელი`, `${count} ${count === 1 ? 'year' : 'years'}`),
   area: (value: number) => bi(`${groupThousands(value, '\u00a0')} მ²`, `${groupThousands(value, ',')} m²`),
   source: (works: number) =>
@@ -850,24 +1009,6 @@ export const MODAL_COPY = {
   previous: bi('წინა ფოტო', 'Previous photo'),
   next: bi('შემდეგი ფოტო', 'Next photo')
 };
-
-/* ------------------------------------------------------------------ sazeo */
-
-export const SAZEO = {
-  facts: [
-    {mark: '▤', text: bi('შპს „ციფრული მართვის ტექნოლოგიები“', 'Digital Management Technologies LLC')},
-    {mark: '▣', text: bi('ს/კ 405285926', 'Company ID 405285926')},
-    {mark: '▦', text: bi('დაარსდა 2018 წელს', 'Founded in 2018')}
-  ],
-  highlights: [
-    bi('MVP საქართველოში — 2023 წელს', 'MVP in Georgia — 2023'),
-    bi('ბრენდის გზა: DMT → Sazero → Sazeo', 'Brand evolution: DMT → Sazero → Sazeo'),
-    bi('პროგრამა საკუთარ კონტროლერებთან ერთად', 'Software paired with proprietary controllers'),
-    bi('შენობაში არსებული მოწყობილობების ინტეგრაცია', 'Integration with existing building equipment')
-  ],
-  image: LOGOS.sazeo,
-  imageAlt: bi('Sazeo ლოგო', 'Sazeo logo')
-} as const;
 
 /* ------------------------------------------------------------------ demo */
 
@@ -1150,7 +1291,11 @@ export const AWARD_ITEMS: ReadonlyArray<{title: Bilingual; text: Bilingual}> = [
 
 export const CONTACT = {
   heading: bi('კონტაქტი', 'Contact'),
-  email: 'ceo@sazeo.io'
+  email: 'ceo@sazeo.io',
+  emailLabel: bi('ელფოსტა', 'Email'),
+  // owner, 13.12.2026: „ლინკდინი და მეილი“ (as icons in the header), „აქ ლინკდინის იკონი დასვი და ბმული“ (in the
+  // contact) and the address: „esaa … george winner unda iyos“
+  linkedin: 'https://www.linkedin.com/in/george-winner-06929a35/'
 };
 
 export const FOOTER = bi('© 2026 გიორგი მერებაშვილი', '© 2026 Giorgi Merebashvili');
@@ -1159,8 +1304,7 @@ export const FOOTER = bi('© 2026 გიორგი მერებაშვი
 
 /**
  * The header links, in page order. Declared after the section data because recommendations, gallery
- * and awards are linked only while they have something to show. `label` is a plain string for "Sazeo", which the
- * design never translates.
+ * and awards are linked only while they have something to show.
  */
 export const NAV_LINKS: ReadonlyArray<{href: string; label: Bilingual | string}> = [
   {href: '#home', label: bi('მთავარი', 'Home')},
@@ -1170,8 +1314,7 @@ export const NAV_LINKS: ReadonlyArray<{href: string; label: Bilingual | string}>
   ...(TOP_OBJECTS.length > 0 ? [{href: '#top', label: TOP_COPY.nav}] : []),
   ...(PARTNERS.length > 0 ? [{href: '#partners', label: PARTNERS_COPY.nav}] : []),
   ...(GALLERY_ITEMS.length > 0 ? [{href: '#gallery', label: GALLERY_COPY.nav}] : []),
-  // owner, 13.12.2026: „ეს ჩაიტანე ბოლოში“ — Sazeo is the last section before the contact
-  {href: '#sazeo', label: 'Sazeo'},
-  ...(AWARD_ITEMS.length > 0 ? [{href: '#awards', label: bi('ჯილდოები', 'Awards')}] : []),
-  {href: '#contact', label: bi('კონტაქტი', 'Contact')}
+  ...(AWARD_ITEMS.length > 0 ? [{href: '#awards', label: bi('ჯილდოები', 'Awards')}] : [])
+  // no „კონტაქტი“ link (owner, 13.12.2026: „ეს წაშალე, ლინკდინი და ფოსტა უკვე საკმარისია“): the e-mail and LinkedIn
+  // icons stand beside the menu, and the contact section still closes the page
 ];

@@ -1,8 +1,19 @@
 'use client';
 
 import clsx from 'clsx';
-import {useEffect, useRef, type ReactNode} from 'react';
-import {MILESTONES, TIMELINE_COPY, YEAR_VALUES, pick, type Lang, type MilestoneIcon} from './content';
+import {useEffect, useRef, type CSSProperties, type ReactNode} from 'react';
+import {
+  DIRECTION_LINES,
+  MILESTONES,
+  TIMELINE_COPY,
+  YEAR_VALUES,
+  phaseLabel,
+  phaseOf,
+  pick,
+  professionSince,
+  type Lang,
+  type MilestoneIcon
+} from './content';
 import {smoothBehavior} from './motion';
 import {Chevron} from './chevron';
 import styles from './portfolio.module.css';
@@ -32,15 +43,17 @@ const GLYPHS: Record<MilestoneIcon, ReactNode> = {
       <rect x="3" y="7" width="18" height="14" rx="2" />
       <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13c6 4 12 4 18 0M12 13v3" />
     </>
-  ),
-  // a top 10 building, in the year it opened
-  building: (
-    <>
-      <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
-      <path d="M6 12H4a2 2 0 0 0-2 2v8h4M18 9h2a2 2 0 0 1 2 2v11h-4M10 6h4M10 10h4M10 14h4M10 18h4" />
-    </>
   )
 };
+
+/** A three-rung ladder: growth, against every step of the staircase (owner: „როგორც ზრდა, 2-3 საფეხურიანი“). */
+function Ladder() {
+  return (
+    <svg width="9" height="11" viewBox="0 0 9 11" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+      <path d="M1.5 .7v9.6M7.5 .7v9.6M1.5 3h6M1.5 5.5h6M1.5 8h6" />
+    </svg>
+  );
+}
 
 function Glyph({icon}: {icon: MilestoneIcon}) {
   return (
@@ -127,32 +140,84 @@ export function YearStrip({year, lang, onChange}: {year: number; lang: Lang; onC
         }}
       >
         <div className={styles.years} id="years">
-          {YEAR_VALUES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              className={clsx(styles.yearItem, value === year && styles.current)}
-              aria-pressed={value === year}
-              onClick={() => onChange(value)}
-            >
-              {value}
-              {MILESTONES[value] && (
-                <span className={styles.milestoneIcons}>
-                  {MILESTONES[value].map(({icon, label}) => (
+          {YEAR_VALUES.map((value, index) => {
+            // the colored line of the life phase the year is in: one piece per year, joined across the gaps; the phase's
+            // name is written where it starts (content.ts, LIFE_PHASES)
+            const phase = phaseOf(value);
+            const previous = index > 0 ? phaseOf(YEAR_VALUES[index - 1]) : undefined;
+            const next = index < YEAR_VALUES.length - 1 ? phaseOf(YEAR_VALUES[index + 1]) : undefined;
+            return (
+              <button
+                key={value}
+                type="button"
+                className={clsx(styles.yearItem, value === year && styles.current)}
+                aria-pressed={value === year}
+                onClick={() => onChange(value)}
+              >
+                {value}
+                {phase && (
+                  <span
+                    className={styles.phaseBand}
+                    data-phase={phase.key}
+                    data-phase-end={next?.key === phase.key ? undefined : ''}
+                    aria-hidden="true"
+                  >
+                    {previous?.key !== phase.key && (
+                      // counted from today, so on New Year's night the server and the visitor can be a year apart
+                      <span className={styles.phaseLabel} data-testid="phase-label" suppressHydrationWarning>
+                        {phaseLabel(phase, lang, new Date().getFullYear(), professionSince())}
+                      </span>
+                    )}
+                  </span>
+                )}
+                {DIRECTION_LINES.map((line, row) =>
+                  // the staircase (content.ts, DIRECTION_LINES): a hatched step per direction from its first work's year
+                  // to the end of the strip, stacked on the professional path's line, earliest at the bottom, so the
+                  // top edge climbs a step each time a direction begins; its name stands inside the step, a ladder
+                  // leans on it from outside
+                  line.from <= value ? (
                     <span
-                      key={icon + label.en}
-                      className={styles.milestonePill}
-                      title={pick(label, lang)}
-                      role="img"
-                      aria-label={pick(label, lang)}
-                    >
-                      <Glyph icon={icon} />
+                      key={line.key}
+                      className={styles.stepLayer}
+                      style={{'--row': row, '--k': index} as CSSProperties}
+                      data-step={line.key}
+                      data-step-start={line.from === value ? '' : undefined}
+                      data-step-end={index === YEAR_VALUES.length - 1 ? '' : undefined}
+                      aria-hidden="true"
+                    />
+                  ) : null
+                )}
+                {DIRECTION_LINES.map((line, row) =>
+                  line.from === value ? (
+                    // owner: „კიბე გარედან მიადგი“ — the ladder leans on the step's riser from outside, the name is inside
+                    <span key={line.key} style={{'--row': row} as CSSProperties}>
+                      <span className={styles.stepLadder} data-testid="step-ladder" aria-hidden="true">
+                        <Ladder />
+                      </span>
+                      <span className={styles.stepLabel} data-testid="step-label" aria-hidden="true">
+                        {pick(line.label, lang)}
+                      </span>
                     </span>
-                  ))}
-                </span>
-              )}
-            </button>
-          ))}
+                  ) : null
+                )}
+                {MILESTONES[value] && (
+                  <span className={styles.milestoneIcons}>
+                    {MILESTONES[value].map(({icon, label}) => (
+                      <span
+                        key={icon + label.en}
+                        className={styles.milestonePill}
+                        title={pick(label, lang)}
+                        role="img"
+                        aria-label={pick(label, lang)}
+                      >
+                        <Glyph icon={icon} />
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
       <button type="button" className={styles.yearSide} aria-label={pick(TIMELINE_COPY.nextYear, lang)} onClick={() => move(1)}>

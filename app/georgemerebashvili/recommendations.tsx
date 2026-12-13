@@ -16,7 +16,7 @@ const stepOf = (strip: HTMLElement) => {
 
 /**
  * What the people the owner worked with say (owner, 13.12.2026: „აქ ჩაამატე რეკომენდატორები“, under the works' last
- * row, before Sazeo; then dots drawn under them and „რეკომენდაციებიც ბევრი რომ იყოს“). A row of cards, three on a
+ * row; then dots drawn under them and „რეკომენდაციებიც ბევრი რომ იყოს“). A row of cards, three on a
  * wide screen and one on a phone, that a swipe, the trackpad or the dots under it move through. There is one dot per
  * place the row can stop at (eight cards, three in view: six dots); they are drawn once the row is measured, in the
  * browser. A card is signed by the recommender's name, or by the role when no name may be shown, then the role,

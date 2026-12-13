@@ -2,7 +2,7 @@
 
 import clsx from 'clsx';
 import Image from 'next/image';
-import {Fragment, useCallback, useEffect, useRef, useState} from 'react';
+import {Fragment, useCallback, useEffect, useRef, useState, type CSSProperties} from 'react';
 import {useTheme} from '@/components/theme-provider';
 import {
   AWARD_ITEMS,
@@ -13,14 +13,15 @@ import {
   DEFAULT_YEAR,
   FOOTER,
   HERO,
-  SAZEO,
   THEME_BUTTON_LABEL,
   TIMELINE_COPY,
   pick,
+  professionSince,
   type Lang
 } from './content';
 import {DetailModal, type ModalContent, type OpenModal, type OpenModalHandler} from './detail-modal';
 import {CareerStats} from './career-stats';
+import {ContactLinks} from './contact-links';
 import {ExpertiseRows} from './expertise-rows';
 import {notoSansGeorgian} from './font';
 import {Gallery} from './gallery';
@@ -42,6 +43,8 @@ import {YearStrip} from './year-strip';
 export function Portfolio({initialLang}: {initialLang: Lang}) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const [year, setYear] = useState(DEFAULT_YEAR);
+  // the first year of his uploaded work: the hero's growth line and the strip's professional path count from it
+  const professionStart = professionSince();
   const [modal, setModal] = useState<OpenModal | null>(null);
   const {toggleTheme} = useTheme();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -194,6 +197,7 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
           <span>{pick(BRAND, lang)}</span>
         </div>
         <SectionMenu lang={lang} timelineHeld={timelineHeld} onTimeline={() => setTimelineHeld((held) => !held)} />
+        <ContactLinks lang={lang} />
         <div className={styles.headActions}>
           <button
             type="button"
@@ -235,58 +239,81 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
             />
           </div>
           <div className={styles.heroCopy}>
-            <h1>
-              {HERO.nameLines[lang].map((line, index) => (
-                <Fragment key={line}>
-                  {index > 0 && <br />}
-                  {line}
-                </Fragment>
-              ))}
-            </h1>
-            <p className={styles.heroSubtitle}>{pick(HERO.subtitle, lang)}</p>
-            <div className={styles.orangeLine} />
-            <h2>{pick(HERO.headline, lang)}</h2>
-            <p className={styles.futureStatement}>{pick(HERO.future, lang)}</p>
-            <button
-              type="button"
-              className={styles.cta}
-              onClick={() => document.getElementById('timeline')?.scrollIntoView({behavior: smoothBehavior()})}
-            >
-              <span aria-hidden="true">▶</span>
-              <span>{pick(HERO.cta, lang)}</span>
-            </button>
-            <div className={styles.companyGroup} role="group" aria-label={pick(HERO.companiesAriaLabel, lang)}>
-              <div className={styles.companyTitle}>{pick(HERO.companiesTitle, lang)}</div>
-              <div className={styles.companyCards}>
-                {COMPANIES.map((company) => (
-                  <div
-                    key={company.name}
-                    className={styles.companyCard}
-                    title={company.note && pick(company.note, lang)}
-                  >
-                    <div className={styles.companyThumb}>
-                      {company.logo ? (
-                        <Image
-                          src={company.logo.image.src}
-                          width={company.logo.image.width}
-                          height={company.logo.image.height}
-                          alt={pick(company.logo.alt, lang)}
-                          unoptimized
-                        />
-                      ) : (
-                        // no logo file yet: the name, set as a wordmark (it is not repeated to a screen reader)
-                        <span className={styles.companyWordmark} aria-hidden="true">
-                          {company.name}
-                        </span>
-                      )}
-                    </div>
-                    <span className={styles.companyMonogram}>{company.monogram}</span>
-                    <strong>{company.name}</strong>
-                  </div>
+            {/* owner, 13.12.2026: „ზემოთ გაანაწილე სტატისტიკა და კომპანიები ქვემოთ ჩამოწიე და მთელ სიგანეზე გაშალე
+                სიმეტრიულად“ — the text, the figures beside it, the companies across the whole width under both; on the
+                wide hero the logos stand in a column by the photo, the text centred over the figures (the CSS's 1440px
+                block) */}
+            <div className={styles.heroText}>
+              <h1>
+                {/* the space keeps the two words apart where the wide hero sets the name on one line (the <br> hidden) */}
+                {HERO.nameLines[lang].map((line, index) => (
+                  <Fragment key={line}>
+                    {index > 0 && (
+                      <>
+                        {' '}
+                        <br />
+                      </>
+                    )}
+                    {line}
+                  </Fragment>
                 ))}
-              </div>
+              </h1>
+              {/* no orange line under the name (owner, 13.12.2026: „ეს ხაზი წაშალე“) */}
+              <h2>{pick(HERO.headline, lang)}</h2>
+              <p className={styles.futureStatement}>{pick(HERO.future, lang)}</p>
             </div>
             <CareerStats lang={lang} />
+            <div className={styles.companyGroup} role="group" aria-label={pick(HERO.companiesAriaLabel, lang)}>
+              <div className={styles.companyCards}>
+                {COMPANIES.map((company) => {
+                  const card = (
+                    <>
+                      <div className={styles.companyThumb}>
+                        {company.logo ? (
+                          <Image
+                            src={company.logo.image.src}
+                            width={company.logo.image.width}
+                            height={company.logo.image.height}
+                            alt={pick(company.logo.alt, lang)}
+                            unoptimized
+                          />
+                        ) : (
+                          // no logo file: the name, set as a wordmark (it is not repeated to a screen reader)
+                          <span
+                            className={styles.companyWordmark}
+                            style={{'--chars': (company.wordmark ?? company.name).length} as CSSProperties}
+                            aria-hidden="true"
+                          >
+                            {company.wordmark ?? company.name}
+                          </span>
+                        )}
+                      </div>
+                      <span className={styles.companyMonogram}>{company.monogram}</span>
+                      {/* the name for a screen reader: the logo shows it */}
+                      <strong>{company.name}</strong>
+                    </>
+                  );
+                  const title = company.note && pick(company.note, lang);
+                  // owner, 13.12.2026: „ლოგოებს … რომ დააჭერ საიტი ცალკე ფანჯარაში გახსენი“
+                  return company.url ? (
+                    <a
+                      key={company.name}
+                      className={styles.companyCard}
+                      href={company.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={title}
+                    >
+                      {card}
+                    </a>
+                  ) : (
+                    <div key={company.name} className={styles.companyCard} title={title}>
+                      {card}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -299,6 +326,17 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
               </span>
               <h2>{pick(TIMELINE_COPY.title, lang)}</h2>
               <div className={styles.orangeLine} />
+              {/* owner, 13.12.2026: „მუდმივი ზრდის 24 წელი“ in place of the hero's „ჩემი ისტორია“ button, then „იდენტური
+                  რომ იყოს, სისტემიდან იღებდეს მონაცემებს“ (the strip's professional path's years, from the first uploaded
+                  work) and „მარცხნივ გადაიტანე“: here, under the title, beside the strip that shows the same years */}
+              {professionStart !== undefined && (
+                <p className={styles.growthLine} data-testid="growth-line">
+                  {HERO.growth[lang][0]}
+                  {/* counted from today, so on New Year's night the server and the visitor can be a year apart */}
+                  <strong suppressHydrationWarning>{new Date().getFullYear() - professionStart}</strong>
+                  {HERO.growth[lang][1]}
+                </p>
+              )}
             </div>
             <YearStrip year={year} lang={lang} onChange={pickYear} />
           </div>
@@ -333,37 +371,11 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
           </section>
         )}
 
-        {/* owner, 13.12.2026: „ეს ჩაიტანე ბოლოში“ — Sazeo closes the page, right before the contact */}
-        <section className={styles.sazeo} id="sazeo">
-          <div className={styles.sazeoLogo}>
-            <span className={styles.slash} />
-            Sazeo
-          </div>
-          <div className={styles.sazeoFacts}>
-            {SAZEO.facts.map((fact) => (
-              <div key={fact.mark}>
-                {fact.mark} <span>{pick(fact.text, lang)}</span>
-              </div>
-            ))}
-          </div>
-          <div className={styles.sazeoHighlights}>
-            {SAZEO.highlights.map((highlight) => (
-              <div key={highlight.en}>{pick(highlight, lang)}</div>
-            ))}
-          </div>
-          <Image
-            className={styles.sazeoMark}
-            src={SAZEO.image.src}
-            width={SAZEO.image.width}
-            height={SAZEO.image.height}
-            alt={pick(SAZEO.imageAlt, lang)}
-            unoptimized
-          />
-        </section>
-
+        {/* owner, 13.12.2026, on the Sazeo band before the contact: „ზედმეტია წაშალე“ — Sazeo is one of the company
+            cards in the hero and the 2018 and 2023 years of the timeline */}
         <section className={styles.contact} id="contact">
           <h2>{pick(CONTACT.heading, lang)}</h2>
-          <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+          <ContactLinks lang={lang} withText />
         </section>
       </main>
 

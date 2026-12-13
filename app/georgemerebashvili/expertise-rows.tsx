@@ -19,7 +19,7 @@ const WHEEL_SWIPE = 60;
 const WHEEL_GESTURE_GAP = 200;
 
 /** A work's dialog: its photo, and beside it what it is, where, how large and what was done (owner, 13.12.2026). */
-function workDialog(card: WorkCard, row: string): ModalContent {
+export function workDialog(card: WorkCard, row: string): ModalContent {
   const facts: Array<NonNullable<ModalContent['facts']>[number]> = [{label: WORK_FACTS.object, value: card.object}];
   if (card.place) facts.push({label: WORK_FACTS.place, value: card.place});
   if (card.area !== undefined) facts.push({label: WORK_FACTS.area, value: STATS_COPY.area(card.area)});
