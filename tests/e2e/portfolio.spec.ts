@@ -777,11 +777,17 @@ test.describe('portfolio page', () => {
           range.selectNodeContents(word);
           const text = range.getBoundingClientRect();
           const tile = word.parentElement!.getBoundingClientRect();
-          return {text: word.textContent, inside: text.left >= tile.left - 0.5 && text.right <= tile.right + 0.5, size: parseFloat(getComputedStyle(word).fontSize)};
+          return {
+            text: word.textContent,
+            inside: text.left >= tile.left - 0.5 && text.right <= tile.right + 0.5,
+            size: parseFloat(getComputedStyle(word).fontSize),
+            // the word's width against its tile's, for the failure message
+            widths: `${Math.round(text.width * 10) / 10}/${Math.round(tile.width * 10) / 10}`
+          };
         })
       );
       expect(words.map((word) => word.text), `${width}`).toEqual(['engineers.ge', 'STEPUP']);
-      expect(words.every((word) => word.inside), `${width}`).toBe(true);
+      expect(words.every((word) => word.inside), `${width}: ${JSON.stringify(words)}`).toBe(true);
       // as wide as the tile, like the logos beside it, and never under 10px (engineers.ge is 10.9px in the
       // five-across row at 951px)
       expect(words.every((word) => word.size >= 10), `${width}: ${JSON.stringify(words)}`).toBe(true);
@@ -1664,9 +1670,12 @@ test.describe('the career in numbers beside the hero text', () => {
         cardsTo: round(cards[cards.length - 1].right - listBox.right),
         cardsOnPadding: round(copyBox.bottom - padding - cards[0].bottom),
         headlineLines: lines('h2'),
-        cut: Array.from(list.querySelectorAll('li > strong, li > span')).filter(
-          (element) => element.scrollWidth > element.clientWidth + 1 || element.getBoundingClientRect().right > element.parentElement!.getBoundingClientRect().right + 0.5
-        ).length
+        // each cut label by name, its scrollWidth/clientWidth and how far it runs past its tile
+        cut: Array.from(list.querySelectorAll('li > strong, li > span'))
+          .filter(
+            (element) => element.scrollWidth > element.clientWidth + 1 || element.getBoundingClientRect().right > element.parentElement!.getBoundingClientRect().right + 0.5
+          )
+          .map((element) => `${element.textContent}: ${element.scrollWidth}/${element.clientWidth}, ${round(element.getBoundingClientRect().right - element.parentElement!.getBoundingClientRect().right)}`)
       };
     });
   };
@@ -1769,9 +1778,10 @@ test.describe('the career in numbers beside the hero text', () => {
         tileHeights: [...new Set(tiles.map((tile) => round(tile.height)))],
         gapsAcross: [...new Set([0, 1, 2].map((index) => round(tiles[index + 1].left - tiles[index].right)))],
         orangeLines: copy.querySelectorAll('[class*="orangeLine"]').length,
-        cut: Array.from(list.querySelectorAll('li > strong, li > span')).filter(
-          (element) => element.scrollWidth > element.clientWidth + 1 || box(element).right > box(element.parentElement!).right + 0.5
-        ).length
+        // each cut label by name, its scrollWidth/clientWidth and how far it runs past its tile
+        cut: Array.from(list.querySelectorAll('li > strong, li > span'))
+          .filter((element) => element.scrollWidth > element.clientWidth + 1 || box(element).right > box(element.parentElement!).right + 0.5)
+          .map((element) => `${element.textContent}: ${element.scrollWidth}/${element.clientWidth}, ${round(box(element).right - box(element.parentElement!).right)}`)
       };
     });
   };
@@ -1801,7 +1811,7 @@ test.describe('the career in numbers beside the hero text', () => {
         // „აწიე და ცენტრში“: every line on one axis, the name on one line
         expect(Math.max(...layout.middles) - Math.min(...layout.middles)).toBeLessThanOrEqual(1);
         expect(layout.nameText).toBe(lang === 'ka' ? 'გიორგი მერებაშვილი' : 'Giorgi Merebashvili');
-        expect(layout).toMatchObject({nameLines: 1, nameFits: true, headlineLines: 1, sentenceLines: 1, orangeLines: 0, cut: 0});
+        expect(layout).toMatchObject({nameLines: 1, nameFits: true, headlineLines: 1, sentenceLines: 1, orangeLines: 0, cut: []});
         expect(layout.gaps).toEqual([16, 8]);
         // „ჩამოწიე დარჩენილი სივრცის 70%-ით“, then the growth line went under the timeline's title and the figures
         // „მანდ ჩამოწიე ქვემოთ“: the room to spare is shared 6 : 9 : 2 above the name, between the sentence and the
@@ -1844,7 +1854,7 @@ test.describe('the career in numbers beside the hero text', () => {
     expect(layout.tileHeights).toHaveLength(1);
     expect(layout.tileHeights[0]).toBeGreaterThanOrEqual(48);
     // „კომპანიები და საქმიანობის მიმართულებები — ეს ტექსტი წაშალე“: the group holds its cards and nothing else
-    expect(layout).toMatchObject({tilesInList: true, cut: 0, nameFits: true, heading: 1});
+    expect(layout).toMatchObject({tilesInList: true, cut: [], nameFits: true, heading: 1});
     expect(layout).toMatchObject({tilesAboveCards: true, textAboveCards: true});
     // „სიმაღლეში 2 ჯერ შეამცირე“: 80px cards (they had stretched to ~165px), the logo under 56px
     expect(layout.cardWidths).toHaveLength(1);
@@ -1875,14 +1885,16 @@ test.describe('the career in numbers beside the hero text', () => {
     const row = await page.getByTestId('hero-stats').evaluate((list) => {
       const hero = document.querySelector('#home')!.getBoundingClientRect();
       const tiles = Array.from(list.querySelectorAll('li'));
-      const cut = Array.from(list.querySelectorAll('li > strong, li > span')).filter((text) => text.scrollWidth > text.clientWidth + 1).length;
+      const cut = Array.from(list.querySelectorAll('li > strong, li > span'))
+        .filter((text) => text.scrollWidth > text.clientWidth + 1)
+        .map((text) => `${text.textContent}: ${text.scrollWidth}/${text.clientWidth}`);
       const rows = new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().top))).size;
       const inHero = tiles.every((tile) => tile.getBoundingClientRect().bottom <= hero.bottom);
       list.scrollLeft = list.scrollWidth;
       const end = list.getBoundingClientRect().right - tiles[tiles.length - 1].getBoundingClientRect().right;
       return {scrolls: list.scrollWidth > list.clientWidth, cut, rows, inHero, end};
     });
-    expect(row).toMatchObject({scrolls: true, cut: 0, rows: 1, inHero: true});
+    expect(row).toMatchObject({scrolls: true, cut: [], rows: 1, inHero: true});
     expect(row.end).toBeGreaterThanOrEqual(48);
   });
 });
