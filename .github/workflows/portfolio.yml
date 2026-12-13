@@ -23,7 +23,9 @@ concurrency:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: it is Ubuntu 26.04 since late 2026, and Playwright 1.59 refuses it („does not support chromium
+    # on ubuntu26.04-x64“, first run of this job, 13.12.2026). Move up together with a Playwright that supports it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       PLAYWRIGHT_BASE_URL: http://localhost:3000
@@ -52,7 +54,7 @@ jobs:
       - run: npx playwright test tests/e2e/portfolio.spec.ts
       - name: Dev server log
         if: failure()
-        run: tail -150 dev.log
+        run: '[ -f dev.log ] && tail -150 dev.log || echo "the dev server never started"'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
