@@ -262,6 +262,8 @@ test.describe('portfolio page', () => {
   });
 
   test('no dialog the page can open carries placeholder text, in Georgian or English', async ({page}) => {
+    // 4 focus areas + 6 rows' centre cards, opened and closed in both languages
+    test.setTimeout(120_000);
     await openPortfolio(page);
     await expect(page.getByTestId('story-title')).toBeVisible();
     const card = page.locator('#storyCard');
@@ -384,11 +386,13 @@ test.describe('portfolio page', () => {
     await card.click();
 
     // the portfolio dialog, by its name (the h2): the cookie banner is a dialog too
-    const dialog = page.getByRole('dialog', {name: 'პროექტირება'});
+    const dialog = page.getByRole('dialog', {name: 'ბიზნეს-ცენტრი, თბილისი'});
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', {name: 'პროექტირება'})).toBeVisible();
-    // the expertise cards carry no photos: no photo area, no "photos will be added" stand-in
-    await expect(dialog.locator('img')).toHaveCount(0);
+    await expect(dialog.getByRole('heading', {name: 'ბიზნეს-ცენტრი, თბილისი'})).toBeVisible();
+    // a work card's dialog shows its photo, its year and row, and the photo's author and licence
+    await expect(dialog.locator('img')).toHaveCount(1);
+    await expect(dialog).toContainText('2019 · პროექტირება');
+    await expect(dialog).toContainText('Wikimedia Commons');
     expect(await dialog.innerText()).not.toMatch(PLACEHOLDERS);
 
     // the dialog paints above the cookie banner: the bottom edge of the screen is not the banner
@@ -421,11 +425,11 @@ test.describe('portfolio page', () => {
     await openPortfolio(page);
     const row = page.locator('section[aria-label="პროექტირება"]').first();
     const centre = row.getByTestId('expertise-centre-card');
-    await expect(centre).toContainText('პროექტირება');
+    await expect(centre).toContainText('ბიზნეს-ცენტრი, თბილისი');
 
     // first match in DOM order is the visible slide's side card
-    await row.getByRole('button', {name: /^წარმოება/}).first().click();
-    await expect(centre).toContainText('წარმოება');
+    await row.getByRole('button', {name: /სასტუმრო, ბათუმი/}).first().click();
+    await expect(centre).toContainText('სასტუმრო, ბათუმი');
     await expect(centre).toBeFocused();
   });
 
@@ -434,9 +438,9 @@ test.describe('portfolio page', () => {
     const row = page.locator('section[aria-label="პროექტირება"]').first();
     const centre = row.getByTestId('expertise-centre-card');
     await row.getByRole('button', {name: 'შემდეგი სლაიდი'}).click();
-    await expect(centre).toContainText('წარმოება');
+    await expect(centre).toContainText('სასტუმრო, ბათუმი');
     await row.getByRole('button', {name: 'წინა სლაიდი'}).click();
-    await expect(centre).toContainText('პროექტირება');
+    await expect(centre).toContainText('ბიზნეს-ცენტრი, თბილისი');
   });
 
   test('the Expertise nav link has a target', async ({page}) => {
@@ -706,7 +710,7 @@ test.describe('the sixth row', () => {
     await expect(rows.first().locator('div').first()).toHaveText(/^01 \/ 06 · /);
     const misc = rows.nth(5);
     await expect(misc.locator('div').first()).toHaveText('06 / 06 · სხვადასხვა');
-    await expect(misc.getByTestId('expertise-centre-card')).toContainText('სერთიფიკატები');
+    await expect(misc.getByTestId('expertise-centre-card')).toContainText('საინჟინრო გამოფენა');
 
     await page.getByRole('button', {name: 'EN', exact: true}).click();
     await expect(misc.locator('div').first()).toHaveText('06 / 06 · Miscellaneous');
@@ -744,6 +748,104 @@ test.describe('the round arrow buttons', () => {
       expect(Math.abs(offset.dx), String(offset.label)).toBeLessThanOrEqual(0.5);
       expect(Math.abs(offset.dy), String(offset.label)).toBeLessThanOrEqual(0.5);
     }
+  });
+});
+
+/** Owner, 13.12.2026: a work card is its photo, with the name and year under it and what was done in the corner. */
+test.describe('the work cards', () => {
+  test('show a photo, the name and year under it, and mechanical / electrical icons in the corner', async ({page}) => {
+    await openPortfolio(page);
+    const card = page.locator('section[aria-label="პროექტირება"]').getByTestId('expertise-centre-card');
+    await card.scrollIntoViewIfNeeded();
+    const photo = card.locator('img');
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(card.locator('strong')).toHaveText('ბიზნეს-ცენტრი, თბილისი');
+    await expect(card).toContainText('2019');
+    await expect(card.getByRole('img', {name: 'მექანიკა'})).toBeVisible();
+    await expect(card.getByRole('img', {name: 'ელექტროობა'})).toBeVisible();
+
+    const layout = await card.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const photoBox = element.querySelector('img')!.getBoundingClientRect();
+      const name = element.querySelector('strong')!.getBoundingClientRect();
+      const icons = element.querySelector('[role="img"]')!.parentElement!.getBoundingClientRect();
+      return {
+        photoOnTop: photoBox.top - box.top <= 2 && photoBox.width >= box.width - 4,
+        nameUnderPhoto: name.top >= photoBox.bottom - 0.5 && name.bottom <= box.bottom + 0.5,
+        iconsTopRight: icons.top - box.top <= 16 && box.right - icons.right <= 16
+      };
+    });
+    expect(layout).toEqual({photoOnTop: true, nameUnderPhoto: true, iconsTopRight: true});
+    // a work with mechanical works only shows one icon
+    const hotel = page.locator('section[aria-label="პროექტირება"]').getByRole('button', {name: /სასტუმრო, ბათუმი/}).first();
+    await expect(hotel.getByRole('img')).toHaveCount(1);
+  });
+
+  test('a mouse drag moves the row one card and opens nothing', async ({page}) => {
+    await openPortfolio(page);
+    const row = page.locator('section[aria-label="პროექტირება"]');
+    const centre = row.getByTestId('expertise-centre-card');
+    const stage = row.getByRole('group');
+    await stage.scrollIntoViewIfNeeded();
+    const box = (await stage.boundingBox())!;
+    const y = box.y + box.height / 2;
+
+    // drag the centre card to the left: the next work comes to the centre
+    await page.mouse.move(box.x + box.width * 0.55, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.3, y, {steps: 8});
+    await page.mouse.up();
+    await expect(centre).toContainText('სასტუმრო, ბათუმი');
+    await expect(portfolioDialog(page)).toHaveCount(0);
+
+    // and to the right: back
+    await page.mouse.move(box.x + box.width * 0.3, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.55, y, {steps: 8});
+    await page.mouse.up();
+    await expect(centre).toContainText('ბიზნეს-ცენტრი, თბილისი');
+
+    // a plain click on the centre card still opens it
+    await centre.click();
+    await expect(portfolioDialog(page)).toBeVisible();
+  });
+
+  test('a sideways trackpad swipe moves the row one card; scrolling up and down does not', async ({page}) => {
+    await openPortfolio(page);
+    const row = page.locator('section[aria-label="პროექტირება"]');
+    const centre = row.getByTestId('expertise-centre-card');
+    const stage = row.getByRole('group');
+    await stage.scrollIntoViewIfNeeded();
+    const box = (await stage.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+    // one swipe arrives as a burst of wheel events (300px of deltaX here): it is one card, not five
+    for (let index = 0; index < 12; index++) await page.mouse.wheel(25, 0);
+    await expect(centre).toContainText('სასტუმრო, ბათუმი');
+    await page.waitForTimeout(400);
+    for (let index = 0; index < 12; index++) await page.mouse.wheel(-25, 0);
+    await expect(centre).toContainText('ბიზნეს-ცენტრი, თბილისი');
+
+    await page.waitForTimeout(400);
+    for (let index = 0; index < 6; index++) await page.mouse.wheel(0, 60);
+    await page.waitForTimeout(400);
+    await expect(centre).toContainText('ბიზნეს-ცენტრი, თბილისი');
+  });
+});
+
+test.describe('the work cards on a phone', () => {
+  test.use({viewport: {width: 390, height: 844}});
+
+  test('the row takes a sideways finger swipe and the name stays on one line', async ({page}) => {
+    await openPortfolio(page);
+    const row = page.locator('section[aria-label="პროექტირება"]');
+    const style = await row.getByRole('group').evaluate((stage) => getComputedStyle(stage).touchAction);
+    // pan-y: the browser keeps up/down scrolling and hands sideways moves to the row
+    expect(style).toBe('pan-y');
+    const name = row.getByTestId('expertise-centre-card').locator('strong');
+    // one line of 15px text is ~20px tall; the old direction-card rule wrapped it to two lines of 17px (43px)
+    const height = await name.evaluate((element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).fontSize));
+    expect(height).toBeLessThan(1.8);
   });
 });
 

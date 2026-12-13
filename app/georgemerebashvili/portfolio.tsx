@@ -234,7 +234,7 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
           {/* right under the strip: a year's story must appear where the year was picked, not below five carousels */}
           <StoryCard year={year} lang={lang} onOpenModal={openModal} />
           <p className={styles.timelineHelp}>{pick(TIMELINE_COPY.help, lang)}</p>
-          <ExpertiseRows lang={lang} year={year} onOpenModal={openModal} />
+          <ExpertiseRows lang={lang} onOpenModal={openModal} />
         </section>
 
         <section className={styles.sazeo} id="sazeo">

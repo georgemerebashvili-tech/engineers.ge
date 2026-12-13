@@ -1049,3 +1049,41 @@
 .root .yearSide,
 .root .galleryControls button { display: grid; place-items: center; padding: 0; }
 .root .chevron { display: block; width: 16px; height: 16px; }
+
+/* ---- Owner revision 13.12.2026: work cards — photo, name and year under it, what was done in the corner ----
+ * „ამ ქარდის რედიზაინი: სურათი, ქვემოთ დასახელება და წელი, ზემოთ იკონი (მექანიკა მარტო თუ ელექტროობაც)“.
+ * The cards keep the carousel's slots (.fullDirectionCard) and get a taller stage for the photo. A drag or a
+ * swipe moves the row (expertise-rows.tsx): the stage already hands sideways finger moves to the page's script
+ * (touch-action: pan-y, the design's own rule), and no text or image is dragged out of it. */
+.root :global(#timeline) .expertiseRow .expertiseStage { height: 240px; user-select: none; -webkit-user-select: none; }
+.root :global(#timeline) .expertiseRow .workCard {
+  position: relative;
+  height: 184px;
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
+}
+.root :global(#timeline) .expertiseRow .workCard.centered { height: 216px; }
+.root .workPhoto { display: block; flex: 1; min-height: 0; background: #dfe7f0; }
+.root .workPhoto img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.root .workFooter { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 16px; }
+/* :global(#timeline) outranks the old direction-card rule that wrapped a card title at 17px on a phone */
+.root :global(#timeline) .workFooter strong { min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.root .workYear { flex: none; font-size: 12px; font-weight: 800; color: var(--orange); }
+.root .workDisciplines { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+.root .workDiscipline {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  color: #102944;
+  box-shadow: 0 2px 8px #0b29443d;
+}
+.root .workDiscipline svg { width: 16px; height: 16px; fill: currentColor; }
+@media (max-width: 700px) {
+  .root :global(#timeline) .expertiseRow .expertiseStage { height: 256px; }
+  .root :global(#timeline) .expertiseRow .workCard.centered { height: 232px; }
+  .root :global(#timeline) .workFooter strong { font-size: 15px; }
+}

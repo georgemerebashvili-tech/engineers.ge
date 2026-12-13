@@ -218,53 +218,270 @@ export const EXPERTISE_ITEMS: readonly ExpertiseItem[] = [
   }
 ];
 
+/* ------------------------------------------------------------------ works */
+
+/** What a work involved, shown as small icons on its card (owner, 13.12.2026: „მექანიკა მარტო თუ ელექტროობაც“). */
+export type Discipline = 'mechanical' | 'electrical';
+
+export const DISCIPLINE_LABELS: Record<Discipline, Bilingual> = {
+  mechanical: bi('მექანიკა', 'Mechanical'),
+  electrical: bi('ელექტროობა', 'Electrical')
+};
+
+/** A work card: its photo on top, its name and year under it, what it involved in the corner. */
+export type WorkCard = {
+  title: Bilingual;
+  year: number;
+  disciplines: readonly Discipline[];
+  /** what the detail dialog says under the photo */
+  text: Bilingual;
+  /** `credit` names the photo's author and licence (shown in the card's dialog) */
+  image: PortfolioImage & {credit: string};
+};
+
 /**
- * STATUS: DEMO — owner: George, 13.12.2026; target: his real certificates and photos, uploaded through the admin
- * „პორტფოლიო“ menu. The sixth row he asked for under the five direction rows: „დაადუბლირე და დაწერე სხვადასხვა —
- * აქ იქნება სერთიფიკატები და სხვადასხვა სურათები“. The row title is his word; the five card names below are a
- * draft for him to confirm on the local page, and the row must not go live as a draft (the page shows no
- * placeholder, owner 27.11.2026): it is confirmed or filled before the upload. Five cards, like every row.
+ * STATUS: DEMO — owner: George, 13.12.2026; target: his real works (photo, name, year, what was done), uploaded
+ * through the admin „პორტფოლიო“ menu. He asked for this on the local page: „ამ ქარდის რედიზაინი … სურათი, ქვემოთ
+ * დასახელება და წელი, ზემოთ იკონი“ and „შინაარსის შესაბამისად რამე მოგონებული სურათები ჩასვი ინტერნეტიდან“.
+ * Every name, year and text below is INVENTED and every photo is someone else's (Wikimedia Commons, free licences,
+ * credited on each card). None of it may go live as his work: before the upload it is replaced with his real
+ * works, or the upload waits (the page shows no placeholder, owner 27.11.2026).
+ * One row per direction, in EXPERTISE_ITEMS order, then the „სხვადასხვა“ row (owner: certificates and photos).
+ * Every row has five cards: the carousel is a five-card composition.
  */
-export const MISC_ROW: {title: Bilingual; items: readonly ExpertiseItem[]} = {
-  title: bi('სხვადასხვა', 'Miscellaneous'),
-  items: [
+export const WORK_ROWS_DEMO = {
+  design: [
     {
-      ka: 'სერთიფიკატები',
-      en: 'Certificates',
-      icon: '✓',
-      descKa: 'პროფესიული სერთიფიკატები და კვალიფიკაციის დოკუმენტები.',
-      descEn: 'Professional certificates and qualification documents.'
+      title: bi('ბიზნეს-ცენტრი, თბილისი', 'Business centre, Tbilisi'),
+      year: 2019,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('ვენტილაციის, გათბობისა და ელექტრომომარაგების პროექტი.', 'Ventilation, heating and power supply design.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/CAD_computer-aided_design.jpg/500px-CAD_computer-aided_design.jpg', width: 500, height: 347, credit: 'Toolpathsubmanu · CC BY-SA 4.0 · Wikimedia Commons'}
     },
     {
-      ka: 'დიპლომები',
-      en: 'Diplomas',
-      icon: '◇',
-      descKa: 'უნივერსიტეტისა და მაგისტრატურის დიპლომები.',
-      descEn: "University and master's degree diplomas."
+      title: bi('სასტუმრო, ბათუმი', 'Hotel, Batumi'),
+      year: 2021,
+      disciplines: ['mechanical'],
+      text: bi('გათბობა-გაგრილების სისტემის სამგანზომილებიანი მოდელი.', 'A 3D model of the heating and cooling system.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/BricsCAD_User_Interface.jpg/500px-BricsCAD_User_Interface.jpg', width: 500, height: 281, credit: 'User id 5544332 · CC BY-SA 4.0 · Wikimedia Commons'}
     },
     {
-      ka: 'ობიექტები',
-      en: 'Sites',
-      icon: '▣',
-      descKa: 'დასრულებული ობიექტებისა და პროექტების ფოტოები.',
-      descEn: 'Photos of completed sites and projects.'
+      title: bi('საწარმოო შენობა, რუსთავი', 'Factory building, Rustavi'),
+      year: 2016,
+      disciplines: ['mechanical'],
+      text: bi('სავენტილაციო დანადგარების სამონტაჟო ნახაზები.', 'Installation drawings for the ventilation plant.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Shaft_drawing.jpg/500px-Shaft_drawing.jpg', width: 500, height: 356, credit: 'Ingener-k0nstruktor · CC BY-SA 4.0 · Wikimedia Commons'}
     },
     {
-      ka: 'გუნდი',
-      en: 'Team',
-      icon: '◐',
-      descKa: 'გუნდი, ოფისი და სამუშაო პროცესი.',
-      descEn: 'The team, the office and the work in progress.'
+      title: bi('საცხოვრებელი კომპლექსი, თბილისი', 'Residential complex, Tbilisi'),
+      year: 2023,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('შიდა საინჟინრო ქსელების სრული პროექტი.', 'Full design of the building services.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Engineer_working_on_CAD_workstation_with_light_pen_Hughes_Aircraft_Company.jpg/500px-Engineer_working_on_CAD_workstation_with_light_pen_Hughes_Aircraft_Company.jpg', width: 500, height: 388, credit: 'Hughes Aircraft Company · Public domain · Wikimedia Commons'}
     },
     {
-      ka: 'ღონისძიებები',
-      en: 'Events',
-      icon: '✦',
-      descKa: 'გამოფენები, კონფერენციები და შეხვედრები.',
-      descEn: 'Exhibitions, conferences and meetings.'
+      title: bi('სკოლა, ქუთაისი', 'School, Kutaisi'),
+      year: 2014,
+      disciplines: ['mechanical'],
+      text: bi('გათბობისა და ვენტილაციის პროექტი.', 'Heating and ventilation design.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Seattle_-_University_Bridge_blueprint%2C_1915_%2849781358396%29.jpg/500px-Seattle_-_University_Bridge_blueprint%2C_1915_%2849781358396%29.jpg', width: 500, height: 335, credit: 'Seattle Municipal Archives from Seattle, WA · CC BY 2.0 · Wikimedia Commons'}
+    }
+  ],
+  manufacturing: [
+    {
+      title: bi('სავენტილაციო არხები', 'Ventilation ducts'),
+      year: 2018,
+      disciplines: ['mechanical'],
+      text: bi('ფოლადის არხების დამზადება საკუთარ საამქროში.', 'Steel ducts made in our own workshop.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Durasteel_acoustical_duct_1.jpg/500px-Durasteel_acoustical_duct_1.jpg', width: 500, height: 375, credit: 'Achim Hering · CC BY 3.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('ლითონის საამქრო', 'Sheet-metal workshop'),
+      year: 2015,
+      disciplines: ['mechanical'],
+      text: bi('ფურცლოვანი ლითონის დამუშავება და ფასონური ნაწილები.', 'Sheet-metal work and duct fittings.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Worker_handling_a_metal_sheet_in_a_manufacturing_facility.jpg/500px-Worker_handling_a_metal_sheet_in_a_manufacturing_facility.jpg', width: 500, height: 333, credit: 'Shixart1985 · CC BY 2.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('მართვის კონტროლერი', 'Control board'),
+      year: 2023,
+      disciplines: ['electrical'],
+      text: bi('საკუთარი კონტროლერის დაფის აწყობა და გამოცდა.', 'Assembling and testing our own controller board.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/CanoScan_5600F_main_PCB_top_view.jpg/500px-CanoScan_5600F_main_PCB_top_view.jpg', width: 500, height: 365, credit: 'Mister rf · CC BY-SA 4.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('მართვის კარადა', 'Control cabinet'),
+      year: 2020,
+      disciplines: ['electrical'],
+      text: bi('ავტომატიკისა და დაცვის კარადის აწყობა.', 'Building an automation and protection cabinet.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/%D0%9C%D0%BE%D0%B4%D1%83%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5_%D0%B1%D0%BB%D0%BE%D0%BA%D0%B8_%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D1%8B_%D1%80%D0%BE%D1%81%D1%81%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D1%85_%D0%B1%D1%80%D0%B5%D0%BD%D0%B4%D0%BE%D0%B2.jpg/500px-%D0%9C%D0%BE%D0%B4%D1%83%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5_%D0%B1%D0%BB%D0%BE%D0%BA%D0%B8_%D0%B7%D0%B0%D1%89%D0%B8%D1%82%D1%8B_%D1%80%D0%BE%D1%81%D1%81%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D1%85_%D0%B1%D1%80%D0%B5%D0%BD%D0%B4%D0%BE%D0%B2.jpg', width: 500, height: 281, credit: 'Retired electrician · CC0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('აკუსტიკური არხები', 'Acoustic ducts'),
+      year: 2022,
+      disciplines: ['mechanical'],
+      text: bi('ხმაურჩამხშობი არხების დამზადება.', 'Making sound-attenuating ducts.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Durasteel_acoustical_duct_3.jpg/500px-Durasteel_acoustical_duct_3.jpg', width: 500, height: 350, credit: 'Achim Hering · CC BY 3.0 · Wikimedia Commons'}
+    }
+  ],
+  installation: [
+    {
+      title: bi('სავაჭრო ცენტრი, თბილისი', 'Shopping centre, Tbilisi'),
+      year: 2017,
+      disciplines: ['mechanical'],
+      text: bi('სავენტილაციო არხების მონტაჟი.', 'Installing the ventilation ducts.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Continued_installation_of_overhead_ductwork_in_the_HVAC_room_of_the_future_LIRR_concourse._%28CM014B%2C_03-11-2019%29_%2847387054561%29.jpg/500px-Continued_installation_of_overhead_ductwork_in_the_HVAC_room_of_the_future_LIRR_concourse._%28CM014B%2C_03-11-2019%29_%2847387054561%29.jpg', width: 500, height: 375, credit: 'MTA Capital Construction Mega Projects · CC BY 2.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('სატრანსპორტო ტერმინალი, თბილისი', 'Transport terminal, Tbilisi'),
+      year: 2019,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('არხების, დანადგარებისა და კვების ხაზების მონტაჟი.', 'Ducts, plant and power lines installed.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/HVAC_duct_installation_in_the_future_LIRR_passenger_concourse._%28CM014B%2C_03-21-2019%29_%2833565522128%29.jpg/500px-HVAC_duct_installation_in_the_future_LIRR_passenger_concourse._%28CM014B%2C_03-21-2019%29_%2833565522128%29.jpg', width: 500, height: 375, credit: 'MTA Capital Construction Mega Projects · CC BY 2.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('საავადმყოფო, თელავი', 'Hospital, Telavi'),
+      year: 2016,
+      disciplines: ['mechanical'],
+      text: bi('სპილენძის მილსადენის მონტაჟი.', 'Copper pipework installed.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Cu_pipe_leonard.jpg/500px-Cu_pipe_leonard.jpg', width: 500, height: 332, credit: 'Achim Hering · Public domain · Wikimedia Commons'}
+    },
+    {
+      title: bi('ოფისების შენობა, თბილისი', 'Office building, Tbilisi'),
+      year: 2022,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('ჰაერის დამამუშავებელი დანადგარების დაყენება და მიერთება.', 'Air handling units set and connected.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Air_handling_units_in_large_commercial_building%2C_Brisbane.jpg/500px-Air_handling_units_in_large_commercial_building%2C_Brisbane.jpg', width: 500, height: 375, credit: 'Kgbo · CC BY-SA 4.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('სუპერმარკეტი, ზუგდიდი', 'Supermarket, Zugdidi'),
+      year: 2020,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('სახურავის დანადგარების მონტაჟი და გაშვება.', 'Rooftop units installed and commissioned.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Rooftop_Packaged_Units.JPG/500px-Rooftop_Packaged_Units.JPG', width: 500, height: 331, credit: 'P199 · Public domain · Wikimedia Commons'}
+    }
+  ],
+  supervision: [
+    {
+      title: bi('მრავალფუნქციური კომპლექსი, ბათუმი', 'Mixed-use complex, Batumi'),
+      year: 2024,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('სამშენებლო სამუშაოების ტექნიკური ზედამხედველობა.', 'Technical supervision of the works.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Bird%27s_eye_view_of_LSST_construction_progress_%28rubin-dji-0029-0%29.jpg/500px-Bird%27s_eye_view_of_LSST_construction_progress_%28rubin-dji-0029-0%29.jpg', width: 500, height: 375, credit: 'Rubin Observatory/NSF/AURA · CC BY 4.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('სასწავლო ცენტრი, გორი', 'Training centre, Gori'),
+      year: 2018,
+      disciplines: ['mechanical'],
+      text: bi('ხარისხის კონტროლი ობიექტზე.', 'Quality control on site.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Novo_Selo_Training_Area_Construction_%289826647%29.jpg/500px-Novo_Selo_Training_Area_Construction_%289826647%29.jpg', width: 500, height: 334, credit: 'U.S. Army photo by Hannah Mitchell · Public domain · Wikimedia Commons'}
+    },
+    {
+      title: bi('ლოგისტიკური ცენტრი, რუსთავი', 'Logistics centre, Rustavi'),
+      year: 2021,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('სამუშაოების შესაბამისობა პროექტთან.', 'Checking the works against the design.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Novo_Selo_Training_Area_Construction_%289826653%29.jpg/500px-Novo_Selo_Training_Area_Construction_%289826653%29.jpg', width: 500, height: 334, credit: 'U.S. Army photo by Hannah Mitchell · Public domain · Wikimedia Commons'}
+    },
+    {
+      title: bi('სამრეწველო ობიექტი, ქუთაისი', 'Industrial site, Kutaisi'),
+      year: 2017,
+      disciplines: ['mechanical'],
+      text: bi('ობიექტის დათვალიერება და აქტები.', 'Site inspection and reports.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Mayhew_levee_repair_inspection_%2816142964469%29.jpg/500px-Mayhew_levee_repair_inspection_%2816142964469%29.jpg', width: 500, height: 333, credit: 'U.S. Army Corps of Engineers Sacramento District · Public domain · Wikimedia Commons'}
+    },
+    {
+      title: bi('სკოლის ტექნიკური ოთახი, თბილისი', 'School plant room, Tbilisi'),
+      year: 2025,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('ტექნიკური ოთახის მიღება-ჩაბარება.', 'Plant room handover.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Teknisk_rom_%28School_build._Lilleh._Norway_2024-09._Mechan._room_Air_ventil._Hot_water_Heat_recov._unit%29_Aggregat_Behandlet_tilluft_Avtrekksluft_Termometre_Isolerte_r%C3%B8r_kanaler_Stige_elkabler_etc_IMG_0347.jpg/500px-thumbnail.jpg', width: 500, height: 375, credit: 'Wolfmann · CC BY-SA 4.0 · Wikimedia Commons'}
+    }
+  ],
+  service: [
+    {
+      title: bi('ბიზნეს-ცენტრი, თბილისი', 'Business centre, Tbilisi'),
+      year: 2024,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('ჰაერის დამამუშავებელი დანადგარის სერვისი.', 'Air handling unit service.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Air_handling_unit.JPG/500px-Air_handling_unit.JPG', width: 500, height: 333, credit: 'P199 · Public domain · Wikimedia Commons'}
+    },
+    {
+      title: bi('სასტუმრო, ბორჯომი', 'Hotel, Borjomi'),
+      year: 2023,
+      disciplines: ['mechanical'],
+      text: bi('ფილტრების შეცვლა და გამართვა.', 'Filter change and tuning.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/HVAC_Air_Handler_Unit%2C_pic1.JPG/500px-HVAC_Air_Handler_Unit%2C_pic1.JPG', width: 500, height: 375, credit: 'Alf van Beem · CC0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('საავადმყოფო, ბათუმი', 'Hospital, Batumi'),
+      year: 2022,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('მონიტორინგი და დიაგნოსტიკა.', 'Monitoring and diagnostics.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Air_Handler_Unit_aanzuiging.JPG/500px-Air_Handler_Unit_aanzuiging.JPG', width: 500, height: 375, credit: 'Alf van Beem · CC0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('სკოლის საქვაბე, რუსთავი', 'School boiler room, Rustavi'),
+      year: 2021,
+      disciplines: ['mechanical'],
+      text: bi('საქვაბის სეზონური მომსახურება.', 'Seasonal boiler room service.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Boiler_room_in_a_high_school.jpg/500px-Boiler_room_in_a_high_school.jpg', width: 500, height: 375, credit: 'Braedencapaul · CC0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('საქვაბე, ქუთაისი', 'Boiler room, Kutaisi'),
+      year: 2020,
+      disciplines: ['mechanical', 'electrical'],
+      text: bi('სასაქვაბე მეურნეობისა და ავტომატიკის სერვისი.', 'Boiler plant and controls service.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Boiler_Room.jpg/500px-Boiler_Room.jpg', width: 500, height: 334, credit: 'Joshua Crauswell · CC BY-SA 2.0 · Wikimedia Commons'}
+    }
+  ],
+  misc: [
+    {
+      title: bi('საინჟინრო გამოფენა', 'Engineering fair'),
+      year: 2019,
+      disciplines: [],
+      text: bi('მონაწილეობა საინჟინრო გამოფენაზე.', 'Taking part in an engineering fair.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Festo_History_Trade-fair.jpg/500px-Festo_History_Trade-fair.jpg', width: 500, height: 389, credit: 'Festo (Unternehmen) · CC BY-SA 4.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('სტენდი გამოფენაზე', 'Fair stand'),
+      year: 2022,
+      disciplines: [],
+      text: bi('ჩვენი სტენდი რეგიონულ გამოფენაზე.', 'Our stand at a regional fair.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/MESAP_2019._-_%C5%A1tand_HGK.jpg/500px-MESAP_2019._-_%C5%A1tand_HGK.jpg', width: 500, height: 375, credit: 'Silverije · CC BY-SA 4.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('სემინარი', 'Seminar'),
+      year: 2021,
+      disciplines: [],
+      text: bi('საინჟინრო სემინარი სტუდენტებისთვის.', 'An engineering seminar for students.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/TSC_Conference_Room%2C_PSTU_%28from_the_audience_side%29.jpg/500px-TSC_Conference_Room%2C_PSTU_%28from_the_audience_side%29.jpg', width: 500, height: 375, credit: 'Jaad io · CC BY-SA 4.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('კონფერენცია', 'Conference'),
+      year: 2023,
+      disciplines: [],
+      text: bi('მოხსენება დარგობრივ კონფერენციაზე.', 'A talk at an industry conference.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Audience_at_on_the_Black_Sea_Grain_conference_sessions.jpg/500px-Audience_at_on_the_Black_Sea_Grain_conference_sessions.jpg', width: 500, height: 333, credit: 'UkrAgroConsult · CC BY-SA 4.0 · Wikimedia Commons'}
+    },
+    {
+      title: bi('არქივი', 'Archive'),
+      year: 2012,
+      disciplines: [],
+      text: bi('ძველი ფოტოები სამუშაოდან.', 'Old photos from the job.'),
+      image: {src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Seattle_City_Light_engineer%2C_circa_1980_%2848001331621%29.jpg/500px-Seattle_City_Light_engineer%2C_circa_1980_%2848001331621%29.jpg', width: 500, height: 335, credit: 'Seattle Municipal Archives from Seattle, WA · CC BY 2.0 · Wikimedia Commons'}
     }
   ]
-};
+} as const satisfies Record<string, readonly WorkCard[]>;
+
+/** The rows the page shows, top to bottom: each direction's works, then the owner's „სხვადასხვა“ row. */
+export const WORK_ROWS: ReadonlyArray<{title: Bilingual; cards: readonly WorkCard[]}> = [
+  ...(['design', 'manufacturing', 'installation', 'supervision', 'service'] as const).map((key, index) => ({
+    title: bi(EXPERTISE_ITEMS[index].ka, EXPERTISE_ITEMS[index].en),
+    cards: WORK_ROWS_DEMO[key]
+  })),
+  {title: bi('სხვადასხვა', 'Miscellaneous'), cards: WORK_ROWS_DEMO.misc}
+];
 
 export const EXPERTISE_COPY = {
   prevSlide: bi('წინა სლაიდი', 'Previous slide'),
