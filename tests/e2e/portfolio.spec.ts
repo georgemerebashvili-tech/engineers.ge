@@ -2512,8 +2512,8 @@ test.describe('home page badge', () => {
 /**
  * The invented stories and recommendations show the owner a layout; they must never reach the site (owner,
  * 27.11.2026: nothing invented on the page). Next.js fixes NODE_ENV per build, so content.ts is loaded here under
- * both values. This covers the data switch (SHOW_DEMO), not a built bundle; the work cards' demo (and the top 10
- * worked out from it) is not covered: it is replaced with the real works before an upload.
+ * both values. This covers the data switch (SHOW_DEMO), not a built bundle; the work cards' demo (and the figures
+ * counted from it) is not covered: it is on the site by the owner's choice (13.12.2026) until his real works replace it.
  */
 test.describe('demo content', () => {
   const load = (nodeEnv: 'production' | 'development') =>
