@@ -13,13 +13,10 @@ import {
   DEFAULT_YEAR,
   FOOTER,
   HERO,
-  NAV_ARIA_LABEL,
-  NAV_LINKS,
   SAZEO,
   THEME_BUTTON_LABEL,
   TIMELINE_COPY,
   pick,
-  resolveText,
   type Lang
 } from './content';
 import {DetailModal, type ModalContent, type OpenModal, type OpenModalHandler} from './detail-modal';
@@ -31,6 +28,7 @@ import {smoothBehavior} from './motion';
 import styles from './portfolio.module.css';
 import {Partners} from './partners';
 import {Recommendations} from './recommendations';
+import {SectionMenu} from './section-menu';
 import {StoryCard} from './story-card';
 import {TopObjects} from './top-objects';
 import {YearStrip} from './year-strip';
@@ -132,13 +130,7 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
           <span className={styles.brandMark} aria-hidden="true" />
           <span>{pick(BRAND, lang)}</span>
         </div>
-        <nav aria-label={pick(NAV_ARIA_LABEL, lang)}>
-          {NAV_LINKS.map((link) => (
-            <a key={link.href} href={link.href}>
-              {resolveText(link.label, lang)}
-            </a>
-          ))}
-        </nav>
+        <SectionMenu lang={lang} onYear={setYear} />
         <div className={styles.headActions}>
           <button
             type="button"

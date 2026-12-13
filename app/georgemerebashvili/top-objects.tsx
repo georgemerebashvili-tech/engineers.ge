@@ -51,7 +51,7 @@ export function TopObjects({lang, onOpenModal}: {lang: Lang; onOpenModal: OpenMo
           const area = pick(STATS_COPY.area(top.area), lang);
           const rank = String(index + 1).padStart(2, '0');
           return (
-            <li key={`${top.object.en}|${top.place?.en ?? ''}`}>
+            <li key={`${top.object.en}|${top.place?.en ?? ''}`} data-item>
               <button
                 type="button"
                 className={styles.topCard}

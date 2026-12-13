@@ -37,6 +37,9 @@ export const BRAND = bi('გიორგი მერებაშვილი', 
 
 export const NAV_ARIA_LABEL = bi('მთავარი მენიუ', 'Main menu');
 
+/** The blue bar a menu link opens (section-menu.tsx): „გადასვლა: მიმართულებები“. */
+export const SECTION_MENU_COPY = {label: bi('გადასვლა', 'Go to')};
+
 export const THEME_BUTTON_LABEL = bi('თემის შეცვლა', 'Switch theme');
 
 /* -------------------------------------------------------------------- hero */
@@ -727,7 +730,9 @@ const SHOW_DEMO = process.env.NODE_ENV !== 'production';
 /* -------------------------------------------------------- recommendations */
 
 export const RECOMMENDATIONS_COPY = {
-  heading: bi('რეკომენდაციები', 'Recommendations')
+  heading: bi('რეკომენდაციები', 'Recommendations'),
+  /** the dots under the row */
+  positions: bi('რეკომენდაციების გადაფურცვლა', 'Scroll through the recommendations')
 };
 
 export type Recommendation = {
@@ -740,8 +745,8 @@ export type Recommendation = {
 };
 
 /**
- * STATUS: DEMO — owner: George, 13.12.2026 („აქ ჩაამატე რეკომენდატორები“, under the works' last row). The three
- * quotes are INVENTED to show the section; nobody said them, so they carry no name. Each real one replaces them
+ * STATUS: DEMO — owner: George, 13.12.2026 („აქ ჩაამატე რეკომენდატორები“, under the works' last row; „რეკომენდაციებიც
+ * ბევრი რომ იყოს“). The eight quotes are INVENTED to show the section; nobody said them, so they carry no name. Each real one replaces them
  * with the recommender's own words and their consent to be named. Not drawn by a production build (SHOW_DEMO).
  */
 const RECOMMENDATIONS_DEMO: readonly Recommendation[] = [
@@ -771,6 +776,51 @@ const RECOMMENDATIONS_DEMO: readonly Recommendation[] = [
     role: bi('მთავარი ინჟინერი', 'Chief engineer'),
     organisation: bi('საპროექტო ბიურო, თბილისი', 'Design office, Tbilisi'),
     year: 2019
+  },
+  {
+    quote: bi(
+      'საქვაბის რეკონსტრუქცია ზამთრამდე დასრულდა — სკოლა ერთი დღითაც არ გაჩერებულა.',
+      'The boiler room was rebuilt before winter — the school did not close for a single day.'
+    ),
+    role: bi('დირექტორი', 'Head teacher'),
+    organisation: bi('სკოლა, ქუთაისი', 'School, Kutaisi'),
+    year: 2021
+  },
+  {
+    quote: bi(
+      'ჩილერის გაშვების შემდეგ ელექტროენერგიის ხარჯი შესამჩნევად შემცირდა.',
+      'After the chiller was recommissioned, the electricity bill dropped noticeably.'
+    ),
+    role: bi('შენობის მენეჯერი', 'Facility manager'),
+    organisation: bi('საოფისე შენობა, თბილისი', 'Office building, Tbilisi'),
+    year: 2020
+  },
+  {
+    quote: bi(
+      'თბური ტუმბო პირველივე ზამთრიდან უპრობლემოდ მუშაობს, დოკუმენტაციაც სრულად გადმოგვცეს.',
+      'The heat pump has run without trouble since its first winter, and we were handed the full documentation.'
+    ),
+    role: bi('სახლის მეპატრონე', 'Home owner'),
+    organisation: bi('კერძო სახლი, მცხეთა', 'Private house, Mtskheta'),
+    year: 2019
+  },
+  {
+    quote: bi(
+      'მართვის სისტემამ ჩილერების ავარია დისტანციურად გვაჩვენა, სანამ წარმოება გაჩერდებოდა.',
+      'The control system showed us a chiller fault remotely, before production had to stop.'
+    ),
+    role: bi('მთავარი ენერგეტიკოსი', 'Chief power engineer'),
+    organisation: bi('საწარმო, რუსთავი', 'Factory, Rustavi'),
+    year: 2018
+  },
+  {
+    quote: bi(
+      'გრაფიკი პირველივე თათბირზე შევათანხმეთ და ბოლომდე არ შეცვლილა.',
+      'The schedule was agreed at the first meeting and held to the end.'
+    ),
+    role: bi('სამშენებლო ობიექტის ხელმძღვანელი', 'Site manager'),
+    organisation: bi('სამშენებლო კომპანია, გორი', 'Construction company, Gori'),
+    year: 2018
   }
 ];
 

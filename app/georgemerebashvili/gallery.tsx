@@ -40,13 +40,14 @@ export function Gallery({lang, onOpenModal}: {lang: Lang; onOpenModal: OpenModal
     <section className={styles.lower} id="gallery">
       <h2 className={styles.sectionHeading}>{pick(GALLERY_COPY.heading, lang)}</h2>
       <div className={styles.galleryWrap}>
-        <div ref={stripRef} className={styles.galleryStrip}>
+        <div ref={stripRef} className={styles.galleryStrip} data-strip>
           {GALLERY_ITEMS.map((story, index) => {
             const when = `${story.year} · ${pick(story.place, lang)}`;
             const title = pick(story.title, lang);
             return (
               <button
                 key={story.image.src}
+                data-item
                 type="button"
                 className={styles.galleryCard}
                 // the visible text is part of the name (WCAG 2.5.3), in the page's current language

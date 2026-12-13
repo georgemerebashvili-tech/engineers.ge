@@ -68,6 +68,7 @@ const KEEP = 5;
  * the arrows, the dots, a mouse drag, a finger swipe and a sideways trackpad swipe move the row.
  */
 function WorkRow({
+  id,
   row,
   rowCount,
   title,
@@ -75,6 +76,8 @@ function WorkRow({
   lang,
   onOpenModal
 }: {
+  /** the row's anchor, for the „მიმართულებები“ menu: works-design, works-manufacturing … */
+  id: string;
   row: number;
   rowCount: number;
   title: string;
@@ -127,7 +130,7 @@ function WorkRow({
   const places = Array.from({length: 2 * KEEP + 1}, (_, index) => position - KEEP + index);
 
   return (
-    <section className={clsx(styles.expertiseSection, styles.expertiseRow)} aria-label={title}>
+    <section className={clsx(styles.expertiseSection, styles.expertiseRow)} aria-label={title} id={id}>
       <div className={styles.directionContext}>
         {String(row + 1).padStart(2, '0')} / {String(rowCount).padStart(2, '0')} · {title}{' '}
         {/* owner, 13.12.2026: „აქ დააწერე, რამდენი აქტივობაა“ */}
@@ -250,9 +253,10 @@ export function ExpertiseRows({lang, onOpenModal}: {lang: Lang; onOpenModal: Ope
   const rows = WORK_ROWS.filter(({cards}) => cards.length > 0);
   return (
     <div className={styles.fiveRows} id="expertise">
-      {rows.map(({title, cards}, row) => (
+      {rows.map(({key, title, cards}, row) => (
         <WorkRow
-          key={row}
+          key={key}
+          id={`works-${key}`}
           row={row}
           rowCount={rows.length}
           title={pick(title, lang)}

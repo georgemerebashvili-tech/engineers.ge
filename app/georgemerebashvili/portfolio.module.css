@@ -1373,9 +1373,49 @@
 .root :global(#gallery) .galleryCard { gap: 8px; }
 .root :global(#gallery) .galleryWhen { display: block; padding: 0 4px; font-size: 12px; font-weight: 700; color: var(--orange-text); }
 
-/* Recommendations (owner, 13.12.2026: „აქ ჩაამატე რეკომენდატორები“): right under the works, on their background. */
+/* Recommendations (owner, 13.12.2026: „აქ ჩაამატე რეკომენდატორები“, then dots drawn under them and „რეკომენდაციებიც
+ * ბევრი რომ იყოს“): right under the works, on their background; a row of three that scrolls a card at a time, a
+ * phone showing one with the next one peeking in, and the dots under it. */
 .root .recommendations { padding-top: 24px; }
-.root .recommendationGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.root .recommendationStrip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 32px) / 3);
+  gap: 16px;
+  /* room for the cards' shadow inside the scrolling box */
+  margin: -8px 0;
+  padding: 8px 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.root .recommendationStrip::-webkit-scrollbar { display: none; }
+.root .recommendationStrip:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; border-radius: 16px; }
+.root .recommendationStrip > figure { scroll-snap-align: start; }
+/* a 24px target round an 8px dot; the current one stretches into a 24px pill, as under the works */
+.root .recommendationDots { display: flex; justify-content: center; margin-top: 16px; }
+.root .recommendationDots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.root .recommendationDots button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+  background: #c3cfdc;
+  transition: width .3s ease, background-color .3s ease;
+}
+.root .recommendationDots button[aria-current="true"] { width: 40px; }
+.root .recommendationDots button[aria-current="true"]::before { width: 24px; background: var(--orange); }
+:global(html.dark) .root .recommendationDots button::before { background: #45627d; }
+:global(html.dark) .root .recommendationDots button[aria-current="true"]::before { background: var(--orange); }
 .root .recommendation {
   display: flex;
   flex-direction: column;
@@ -1398,7 +1438,7 @@
 :global(html.dark) .root .recommendation figcaption { border-color: #38506b; }
 :global(html.dark) .root .recommendation figcaption span { color: #b7c8dd; }
 @media (max-width: 900px) {
-  .root .recommendationGrid { grid-template-columns: 1fr; }
+  .root .recommendationStrip { grid-auto-columns: calc(100% - 32px); }
 }
 
 /* Nine menu links (13.12.2026: recommendations, top 10, partners and gallery joined) did not fit the header between the
@@ -1412,6 +1452,45 @@
 @media (max-width: 1279px) {
   .root .top nav { gap: 8px; }
 }
+
+/* The section menu (section-menu.tsx; owner, 13.12.2026: „მიმართულებებს რომ დააჭერ, ქვემოთ ჰორიზონტალურად ლურჯი
+ * რომ ჩამოიწიოს … გადასართავი ღილაკები … რომ დააჭერ, ის ამოიწიოს“): a blue bar that unrolls under the header with
+ * one 32px button per part of the section, centred, scrolling sideways when they are more than the width; it rolls
+ * back up when one is chosen. */
+.root .sectionBar {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  padding: 8px clamp(16px, 3.7vw, 64px);
+  background: #163f66;
+  border-bottom: 1px solid #34516c;
+  box-shadow: 0 16px 24px -16px #000a;
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition: clip-path .25s ease, visibility 0s linear .25s;
+}
+.root .sectionBar[data-open] { clip-path: inset(0 0 -40px 0); visibility: visible; transition: clip-path .25s ease, visibility 0s; }
+.root .sectionBar ul { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.root .sectionBar ul::-webkit-scrollbar { display: none; }
+.root .sectionBar li { flex: none; }
+.root .sectionBar li:first-child { margin-left: auto; }
+.root .sectionBar li:last-child { margin-right: auto; }
+.root .sectionBar button {
+  height: 32px;
+  padding: 0 16px;
+  border: 1px solid #ffffff33;
+  border-radius: 16px;
+  background: #ffffff0f;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.root .sectionBar button:hover, .root .sectionBar button:focus-visible { border-color: #ff9c4c; color: #ff9c4c; }
+.root .top nav a[aria-expanded="true"] { color: #ff9c4c; }
 
 /* Top 10 (owner, 13.12.2026: „ტოპ 10 ობიექტი საქართველოში … სექციაც გააკეთე“): ranked cards, five across. */
 .root .topNote { margin: 0 0 24px; font-size: 12px; color: var(--muted); }
@@ -1489,6 +1568,8 @@
 @media (prefers-reduced-motion: reduce) {
   .root .heroStats li { animation: none; }
   .root .topPhoto img { transition: none; }
+  .root .recommendationDots button::before { transition: none; }
+  .root .sectionBar, .root .sectionBar[data-open] { transition: none; }
   .root .workCard,
   .root .pinnedPortrait,
   .root .timelineTitle h2,

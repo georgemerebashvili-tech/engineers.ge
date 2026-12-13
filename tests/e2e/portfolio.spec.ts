@@ -485,11 +485,14 @@ test.describe('portfolio page', () => {
     await expect(centre).toContainText('ბიზნეს-ცენტრი, თბილისი');
   });
 
-  test('the Expertise nav link has a target', async ({page}) => {
+  test('the Expertise nav link has a target and, with JavaScript, opens the rows\' menu instead of jumping', async ({page}) => {
     await openPortfolio(page);
     await expect(page.locator('#expertise')).toHaveCount(1);
-    await page.getByRole('link', {name: 'მიმართულებები'}).click();
-    await expect(page).toHaveURL(/#expertise$/);
+    const link = page.getByRole('link', {name: 'მიმართულებები'});
+    await expect(link).toHaveAttribute('href', '#expertise');
+    await link.click();
+    await expect(link).toHaveAttribute('aria-expanded', 'true');
+    await expect(page).not.toHaveURL(/#expertise$/);
   });
 });
 
@@ -715,9 +718,10 @@ test.describe('the year strip stays under the header while the timeline scrolls'
     expect((await pinState(page)).upper.pinned).toBe(false);
   });
 
-  test('the directions link lands below the pinned row, not under it', async ({page}) => {
+  test('a row chosen from the directions menu lands below the pinned row, not under it', async ({page}) => {
     await openPortfolio(page);
     await page.locator('a[href="#expertise"]').click();
+    await page.locator('header').getByRole('button', {name: '01 / 06 · პროექტირება'}).click();
     const firstLabel = page.locator('#expertise > section').first().locator('div').first();
     await expect
       .poll(async () => {
@@ -1251,10 +1255,24 @@ test.describe('the menu with nine links', () => {
       await openPortfolio(page);
       const menu = await page.evaluate(() => {
         const nav = document.querySelector('header nav')!;
-        return {pageX: document.documentElement.scrollWidth - innerWidth, hidden: nav.scrollWidth - nav.clientWidth};
+        const edge = nav.getBoundingClientRect().right;
+        const actions = document.querySelector('header > div:last-child')!.getBoundingClientRect();
+        const clipped = getComputedStyle(nav).overflowX !== 'visible';
+        return {
+          pageX: document.documentElement.scrollWidth - innerWidth,
+          hidden: nav.scrollWidth - nav.clientWidth,
+          clipped,
+          // links wider than the menu are scrolled inside it, never drawn over the language buttons
+          clearOfButtons: Array.from(nav.querySelectorAll('a')).every((link) => {
+            const right = link.getBoundingClientRect().right;
+            return (clipped ? Math.min(right, edge) : right) <= actions.left;
+          })
+        };
       });
       expect(menu.pageX).toBe(0);
       if (width >= 1280) expect(menu.hidden).toBe(0);
+      if (menu.hidden > 0) expect(menu.clipped).toBe(true);
+      expect(menu.clearOfButtons).toBe(true);
     });
   }
 });
@@ -1312,14 +1330,155 @@ test.describe('recommendations', () => {
     }
   });
 
-  test('the menu link lands on the heading, below the header', async ({page}) => {
+  /** Which recommendation cards are wholly inside the row's box, and which dot is the current one. */
+  const carousel = (page: Page) =>
+    page.locator('#recommendations').evaluate((section) => {
+      const strip = section.querySelector('[data-strip]')!.getBoundingClientRect();
+      const shown = Array.from(section.querySelectorAll('figure'))
+        .map((figure, index) => ({index, box: figure.getBoundingClientRect()}))
+        .filter(({box}) => box.left >= strip.left - 1 && box.right <= strip.right + 1)
+        .map(({index}) => index);
+      const dots = Array.from(section.querySelectorAll('[role="group"] button'));
+      return {shown, dots: dots.length, current: dots.findIndex((dot) => dot.getAttribute('aria-current') === 'true')};
+    });
+
+  test('owner: „რეკომენდაციებიც ბევრი“ — three in view, a dot for every place the row stops at', async ({page}) => {
     await openPortfolio(page);
-    await page.getByRole('navigation', {name: 'მთავარი მენიუ'}).getByRole('link', {name: 'რეკომენდაციები'}).click();
-    const heading = page.locator('#recommendations h2');
-    await expect(heading).toBeInViewport();
+    const count = RECOMMENDATIONS.length;
+    expect(count).toBeGreaterThanOrEqual(8);
+    await expect.poll(() => carousel(page)).toEqual({shown: [0, 1, 2], dots: count - 2, current: 0});
+    const dots = page.locator('#recommendations [role="group"] button');
+    await dots.last().click();
+    await expect.poll(() => carousel(page)).toEqual({shown: [count - 3, count - 2, count - 1], dots: count - 2, current: count - 3});
+    await dots.nth(2).click();
+    await expect.poll(() => carousel(page)).toEqual({shown: [2, 3, 4], dots: count - 2, current: 2});
+  });
+});
+
+test.describe('recommendations on a phone', () => {
+  test.use({viewport: {width: 390, height: 844}});
+
+  test('one card in view, a dot for each', async ({page}) => {
+    await openPortfolio(page);
+    const dots = page.locator('#recommendations [role="group"] button');
+    await expect(dots).toHaveCount(RECOMMENDATIONS.length);
+    await dots.nth(4).click();
+    await expect(dots.nth(4)).toHaveAttribute('aria-current', 'true');
+  });
+});
+
+/**
+ * Owner, 13.12.2026: „მიმართულებებს რომ დააჭერ, ქვემოთ ჰორიზონტალურად ლურჯი რომ ჩამოიწიოს და გაჩნდეს გადასართავი
+ * ღილაკები — 02 / 06 · წარმოება, 03 / 06 · მონტაჟი … და რომ დააჭერ, ის ამოიწიოს … საიტი აისქროლოს“.
+ */
+test.describe('the section menu under the header', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  const bar = (page: Page) => page.locator('header [role="group"]');
+  const barState = (page: Page) =>
+    bar(page).evaluate((element) => ({
+      open: element.hasAttribute('data-open'),
+      seen: getComputedStyle(element).visibility === 'visible',
+      underHeader: Math.abs(element.getBoundingClientRect().top - element.parentElement!.getBoundingClientRect().bottom) <= 1
+    }));
+  const choose = async (page: Page, link: string, choice: string) => {
+    await page.getByRole('navigation', {name: 'მთავარი მენიუ'}).getByRole('link', {name: link}).click();
+    await bar(page).getByRole('button', {name: choice, exact: true}).click();
+    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
+  };
+  /** How far below the header a card or section stands once the scroll is over. */
+  const belowHeader = (page: Page, selector: string) =>
+    page.evaluate((selector) => Math.round(document.querySelector(selector)!.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom), selector);
+
+  test('„მიმართულებები“ unrolls a blue bar of the six rows; a row rolls it up and scrolls the page to it', async ({page}) => {
+    await openPortfolio(page);
+    const link = page.getByRole('link', {name: 'მიმართულებები'});
+    await link.click();
+    await expect(link).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => barState(page)).toEqual({open: true, seen: true, underHeader: true});
+    const rows = WORK_ROWS.filter((row) => row.cards.length > 0);
+    await expect(bar(page).getByRole('button')).toHaveText(rows.map((row, index) => `0${index + 1} / 0${rows.length} · ${row.title.ka}`));
+
+    await bar(page).getByRole('button', {name: '02 / 06 · წარმოება'}).click();
+    await expect(link).toHaveAttribute('aria-expanded', 'false');
+    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
+    // the row's label stands 16–40px under the pinned year row
+    const label = page.locator('#works-manufacturing > div').first();
     await expect
-      .poll(() => heading.evaluate((element) => element.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom))
-      .toBeGreaterThanOrEqual(0);
+      .poll(async () => {
+        const [box, state] = await Promise.all([label.boundingBox(), pinState(page)]);
+        return state.upper.pinned && box !== null && box.y - state.upper.bottom >= 16 && box.y - state.upper.bottom <= 40;
+      })
+      .toBe(true);
+  });
+
+  test('the timeline\'s menu picks a year, the top 10\'s, the gallery\'s and the recommendations\' bring their card into view', async ({page}) => {
+    await openPortfolio(page);
+    await choose(page, 'თაიმლაინი', '1992');
+    await expect(page.getByTestId('story-title')).toHaveText('სკოლა');
+    await expect.poll(() => belowHeader(page, '#timeline')).toBe(0);
+
+    await choose(page, 'ტოპ 10', '05 · სატრანსპორტო ტერმინალი, თბილისი');
+    await expect.poll(() => belowHeader(page, '#top li:nth-child(5)')).toBe(16);
+
+    const inItsRow = (section: string, index: number) =>
+      page.evaluate(
+        ([section, index]) => {
+          const card = document.querySelectorAll(`#${section} [data-item]`)[index as number].getBoundingClientRect();
+          const row = document.querySelector(`#${section} [data-strip]`)!.getBoundingClientRect();
+          return card.left >= row.left - 1 && card.right <= row.right + 1 && card.top >= 0 && card.bottom <= innerHeight;
+        },
+        [section, index] as const
+      );
+    await choose(page, 'გალერეა', `${GALLERY_ITEMS[5].year} · ${GALLERY_ITEMS[5].place.ka}`);
+    await expect.poll(() => inItsRow('gallery', 5)).toBe(true);
+    await choose(page, 'რეკომენდაციები', RECOMMENDATIONS[6].role.ka);
+    await expect.poll(() => inItsRow('recommendations', 6)).toBe(true);
+  });
+
+  test('Escape, a click outside the header or the link again closes it; a link without parts still jumps', async ({page}) => {
+    await openPortfolio(page);
+    const link = page.getByRole('link', {name: 'გალერეა'});
+    await link.click();
+    await expect.poll(() => barState(page)).toMatchObject({open: true});
+    await page.keyboard.press('Escape');
+    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
+    await expect(link).toBeFocused();
+
+    await link.click();
+    await page.mouse.click(700, 500);
+    await expect.poll(() => barState(page)).toMatchObject({open: false});
+    await link.click();
+    await link.click();
+    await expect.poll(() => barState(page)).toMatchObject({open: false});
+
+    for (const name of ['მთავარი', 'Sazeo', 'პარტნიორები', 'კონტაქტი']) {
+      await expect(page.getByRole('link', {name, exact: true})).not.toHaveAttribute('aria-expanded');
+    }
+    await page.getByRole('link', {name: 'პარტნიორები'}).click();
+    await expect(page).toHaveURL(/#partners$/);
+  });
+});
+
+test.describe('the section menu on a phone', () => {
+  test.use({viewport: {width: 390, height: 844}});
+
+  test('the bar unrolls under the two-line header and its buttons scroll sideways inside it', async ({page}) => {
+    await openPortfolio(page);
+    const link = page.getByRole('link', {name: 'მიმართულებები'});
+    await link.click();
+    const state = await page.locator('header [role="group"]').evaluate((element) => {
+      const header = element.parentElement!.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      const list = element.querySelector('ul')!;
+      return {
+        underHeader: Math.abs(box.top - header.bottom) <= 1,
+        twoLineHeader: header.height > 60,
+        scrolls: list.scrollWidth > list.clientWidth,
+        pageX: document.documentElement.scrollWidth - innerWidth
+      };
+    });
+    expect(state).toEqual({underHeader: true, twoLineHeader: true, scrolls: true, pageX: 0});
   });
 });
 
