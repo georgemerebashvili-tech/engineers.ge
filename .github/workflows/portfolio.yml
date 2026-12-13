@@ -1,0 +1,63 @@
+# The portfolio page's browser tests (tests/e2e/portfolio.spec.ts), on every pull request and on main.
+#
+# Why: the suite (86 tests, ~4 min) ran only on one Mac, and the Vercel check only proves that the site builds,
+# so a change that broke the hero slider or the work rows would have merged green. Owner, 13.12.2026:
+# „ოკ დაასრულე ატვირთე“ (yes to a free automatic check before each change; the repository is public).
+#
+# The suite runs against `next dev`, not a production build: it also checks the demo sections that only a
+# development build draws (SHOW_DEMO in app/georgemerebashvili/content.ts), and that a production build does not.
+# Not covered: the other specs in tests/e2e (calculators, admin auth) — they need env and data this job does not have.
+name: portfolio
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    # Not ubuntu-latest: it is Ubuntu 26.04 since late 2026, and Playwright 1.59 refuses it („does not support chromium
+    # on ubuntu26.04-x64“, first run of this job, 13.12.2026). Move up together with a Playwright that supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_BASE_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Start the dev server and compile both pages the suite opens
+        run: |
+          nohup npm run dev > dev.log 2>&1 &
+          for path in /georgemerebashvili /; do
+            for i in $(seq 1 120); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000$path" || true)
+              [ "$code" = 200 ] && break
+              sleep 2
+            done
+            echo "$path -> $code"
+            [ "$code" = 200 ] || { tail -100 dev.log; exit 1; }
+          done
+      - run: npx playwright test tests/e2e/portfolio.spec.ts
+      - name: Dev server log
+        if: failure()
+        run: '[ -f dev.log ] && tail -150 dev.log || echo "the dev server never started"'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results
+          retention-days: 7

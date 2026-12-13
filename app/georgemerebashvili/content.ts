@@ -562,8 +562,9 @@ export const WORK_FACTS = {
  * through the admin „პორტფოლიო“ menu. He asked for this on the local page: „ამ ქარდის რედიზაინი … სურათი, ქვემოთ
  * დასახელება და წელი, ზემოთ იკონი“ and „შინაარსის შესაბამისად რამე მოგონებული სურათები ჩასვი ინტერნეტიდან“.
  * Every name, year and text below is INVENTED and every photo is someone else's (Wikimedia Commons, free licences,
- * credited on each card). None of it may go live as his work: before the upload it is replaced with his real
- * works, or the upload waits (the page shows no placeholder, owner 27.11.2026).
+ * credited on each card). It went live on 13.12.2026 at the owner's choice („ავტვირთო ისე, როგორც არის“, over the
+ * advice to keep it off the site until his real works exist); it is replaced with his real works as soon as he gives
+ * them, and the figures counted from these rows (summarizeWorks, professionSince) follow by themselves.
  * One row per direction, in EXPERTISE_ITEMS order, then the „სხვადასხვა“ row (owner: certificates and photos).
  * Every row has five cards. The floor areas are invented too.
  */

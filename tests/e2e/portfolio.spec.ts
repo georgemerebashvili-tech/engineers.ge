@@ -69,6 +69,12 @@ const PLACEHOLDERS =
 const openPortfolio = async (page: Page) => {
   const response = await page.goto(PAGE);
   await page.waitForFunction(() => document.querySelector('header')?.parentElement?.style.getPropertyValue('--top-h') !== '');
+  // measure in the page's own font: next/font swaps Noto Sans Georgian in when it arrives (display: swap), and what is
+  // measured before that is the fallback's width
+  await page.waitForFunction(async () => {
+    await document.fonts.ready;
+    return Array.from(document.fonts).some((face) => face.family.includes('Noto Sans Georgian') && face.status === 'loaded');
+  });
   return response;
 };
 
@@ -777,11 +783,17 @@ test.describe('portfolio page', () => {
           range.selectNodeContents(word);
           const text = range.getBoundingClientRect();
           const tile = word.parentElement!.getBoundingClientRect();
-          return {text: word.textContent, inside: text.left >= tile.left - 0.5 && text.right <= tile.right + 0.5, size: parseFloat(getComputedStyle(word).fontSize)};
+          return {
+            text: word.textContent,
+            inside: text.left >= tile.left - 0.5 && text.right <= tile.right + 0.5,
+            size: parseFloat(getComputedStyle(word).fontSize),
+            // the word's width against its tile's, for the failure message
+            widths: `${Math.round(text.width * 10) / 10}/${Math.round(tile.width * 10) / 10}`
+          };
         })
       );
       expect(words.map((word) => word.text), `${width}`).toEqual(['engineers.ge', 'STEPUP']);
-      expect(words.every((word) => word.inside), `${width}`).toBe(true);
+      expect(words.every((word) => word.inside), `${width}: ${JSON.stringify(words)}`).toBe(true);
       // as wide as the tile, like the logos beside it, and never under 10px (engineers.ge is 10.9px in the
       // five-across row at 951px)
       expect(words.every((word) => word.size >= 10), `${width}: ${JSON.stringify(words)}`).toBe(true);
@@ -1664,9 +1676,17 @@ test.describe('the career in numbers beside the hero text', () => {
         cardsTo: round(cards[cards.length - 1].right - listBox.right),
         cardsOnPadding: round(copyBox.bottom - padding - cards[0].bottom),
         headlineLines: lines('h2'),
-        cut: Array.from(list.querySelectorAll('li > strong, li > span')).filter(
-          (element) => element.scrollWidth > element.clientWidth + 1 || element.getBoundingClientRect().right > element.parentElement!.getBoundingClientRect().right + 0.5
-        ).length
+        // each label wider than its own box, by name: its text's width/its box's, how far the box runs past its tile.
+        // Linux Chrome sets the same text ~6% wider than a Mac (CI, 13.12.2026: 152px where a Mac draws ~143), so a
+        // label that fits here can overflow there: the CI job (.github/workflows/portfolio.yml) runs this on Linux
+        cut: Array.from(list.querySelectorAll('li > strong, li > span'))
+          .map((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return {element, text: range.getBoundingClientRect().width, past: element.getBoundingClientRect().right - element.parentElement!.getBoundingClientRect().right};
+          })
+          .filter(({element, text, past}) => text > element.clientWidth + 0.5 || past > 0.5)
+          .map(({element, text, past}) => `${element.textContent}: ${round(text)}/${element.clientWidth}, ${round(past)}`)
       };
     });
   };
@@ -1769,9 +1789,15 @@ test.describe('the career in numbers beside the hero text', () => {
         tileHeights: [...new Set(tiles.map((tile) => round(tile.height)))],
         gapsAcross: [...new Set([0, 1, 2].map((index) => round(tiles[index + 1].left - tiles[index].right)))],
         orangeLines: copy.querySelectorAll('[class*="orangeLine"]').length,
-        cut: Array.from(list.querySelectorAll('li > strong, li > span')).filter(
-          (element) => element.scrollWidth > element.clientWidth + 1 || box(element).right > box(element.parentElement!).right + 0.5
-        ).length
+        // each label wider than its own box, by name (see the same check above)
+        cut: Array.from(list.querySelectorAll('li > strong, li > span'))
+          .map((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return {element, text: range.getBoundingClientRect().width, past: box(element).right - box(element.parentElement!).right};
+          })
+          .filter(({element, text, past}) => text > element.clientWidth + 0.5 || past > 0.5)
+          .map(({element, text, past}) => `${element.textContent}: ${round(text)}/${element.clientWidth}, ${round(past)}`)
       };
     });
   };
@@ -1801,7 +1827,7 @@ test.describe('the career in numbers beside the hero text', () => {
         // „აწიე და ცენტრში“: every line on one axis, the name on one line
         expect(Math.max(...layout.middles) - Math.min(...layout.middles)).toBeLessThanOrEqual(1);
         expect(layout.nameText).toBe(lang === 'ka' ? 'გიორგი მერებაშვილი' : 'Giorgi Merebashvili');
-        expect(layout).toMatchObject({nameLines: 1, nameFits: true, headlineLines: 1, sentenceLines: 1, orangeLines: 0, cut: 0});
+        expect(layout).toMatchObject({nameLines: 1, nameFits: true, headlineLines: 1, sentenceLines: 1, orangeLines: 0, cut: []});
         expect(layout.gaps).toEqual([16, 8]);
         // „ჩამოწიე დარჩენილი სივრცის 70%-ით“, then the growth line went under the timeline's title and the figures
         // „მანდ ჩამოწიე ქვემოთ“: the room to spare is shared 6 : 9 : 2 above the name, between the sentence and the
@@ -1844,7 +1870,7 @@ test.describe('the career in numbers beside the hero text', () => {
     expect(layout.tileHeights).toHaveLength(1);
     expect(layout.tileHeights[0]).toBeGreaterThanOrEqual(48);
     // „კომპანიები და საქმიანობის მიმართულებები — ეს ტექსტი წაშალე“: the group holds its cards and nothing else
-    expect(layout).toMatchObject({tilesInList: true, cut: 0, nameFits: true, heading: 1});
+    expect(layout).toMatchObject({tilesInList: true, cut: [], nameFits: true, heading: 1});
     expect(layout).toMatchObject({tilesAboveCards: true, textAboveCards: true});
     // „სიმაღლეში 2 ჯერ შეამცირე“: 80px cards (they had stretched to ~165px), the logo under 56px
     expect(layout.cardWidths).toHaveLength(1);
@@ -1875,14 +1901,16 @@ test.describe('the career in numbers beside the hero text', () => {
     const row = await page.getByTestId('hero-stats').evaluate((list) => {
       const hero = document.querySelector('#home')!.getBoundingClientRect();
       const tiles = Array.from(list.querySelectorAll('li'));
-      const cut = Array.from(list.querySelectorAll('li > strong, li > span')).filter((text) => text.scrollWidth > text.clientWidth + 1).length;
+      const cut = Array.from(list.querySelectorAll('li > strong, li > span'))
+        .filter((text) => text.scrollWidth > text.clientWidth + 1)
+        .map((text) => `${text.textContent}: ${text.scrollWidth}/${text.clientWidth}`);
       const rows = new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().top))).size;
       const inHero = tiles.every((tile) => tile.getBoundingClientRect().bottom <= hero.bottom);
       list.scrollLeft = list.scrollWidth;
       const end = list.getBoundingClientRect().right - tiles[tiles.length - 1].getBoundingClientRect().right;
       return {scrolls: list.scrollWidth > list.clientWidth, cut, rows, inHero, end};
     });
-    expect(row).toMatchObject({scrolls: true, cut: 0, rows: 1, inHero: true});
+    expect(row).toMatchObject({scrolls: true, cut: [], rows: 1, inHero: true});
     expect(row.end).toBeGreaterThanOrEqual(48);
   });
 });
@@ -2512,8 +2540,8 @@ test.describe('home page badge', () => {
 /**
  * The invented stories and recommendations show the owner a layout; they must never reach the site (owner,
  * 27.11.2026: nothing invented on the page). Next.js fixes NODE_ENV per build, so content.ts is loaded here under
- * both values. This covers the data switch (SHOW_DEMO), not a built bundle; the work cards' demo (and the top 10
- * worked out from it) is not covered: it is replaced with the real works before an upload.
+ * both values. This covers the data switch (SHOW_DEMO), not a built bundle; the work cards' demo (and the figures
+ * counted from it) is not covered: it is on the site by the owner's choice (13.12.2026) until his real works replace it.
  */
 test.describe('demo content', () => {
   const load = (nodeEnv: 'production' | 'development') =>
