@@ -120,23 +120,8 @@
   min-width: 0;
 }
 .root .heroCopy h1 { font-size: clamp(35px,4.3vw,67px); line-height: 1.07; letter-spacing: -1.6px; margin: 0; font-weight: 850; }
-.root .heroSubtitle { font-size: clamp(13px,1vw,18px); margin: 13px 0 0; white-space: normal; }
 .root .orangeLine { width: 96px; height: 4px; background: var(--orange); margin: 20px 0 14px; }
 .root .heroCopy h2 { font-size: clamp(25px,2.65vw,41px); line-height: 1.24; margin: 0 0 22px; letter-spacing: -.6px; }
-.root .cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 13px;
-  padding: 13px 20px;
-  border-radius: 9px;
-  border: 0;
-  background: var(--orange);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 750;
-  box-shadow: 0 7px 16px #0002;
-}
-.root .cta:hover { background: #f06600; }
 .root .timeline { background: var(--bg); padding: 32px clamp(20px,3.8vw,65px) 39px; }
 .root .timelineUpper {
   display: grid;
@@ -273,29 +258,6 @@
 .root .directionTags button:hover { background: #fff0e4; border-color: #ffb77e; }
 .root .directionTags button:before { content: '▸'; content: '▸' / ''; color: var(--orange); margin-right: 6px; }
 .root .timelineHelp { text-align: right; color: var(--muted); font-size: 12px; margin: 10px 4px 0; }
-.root .sazeo {
-  display: grid;
-  grid-template-columns: 180px minmax(220px,1fr) minmax(290px,1.1fr) 260px;
-  gap: 29px;
-  align-items: center;
-  padding: 31px clamp(20px,3.8vw,65px);
-  background: #fff;
-}
-.root .sazeoLogo { font-size: 44px; font-weight: 900; letter-spacing: -2px; white-space: nowrap; }
-.root .sazeoLogo .slash {
-  display: inline-block;
-  background: var(--orange);
-  width: 25px;
-  height: 33px;
-  margin-right: 10px;
-  transform: skewX(-25deg);
-  vertical-align: -1px;
-}
-.root .sazeoFacts { font-size: 13px; line-height: 2.05; }
-.root .sazeoHighlights { border-left: 1px solid #bfcede; padding-left: 25px; font-size: 14px; line-height: 1.7; }
-.root .sazeoHighlights div { margin: 5px 0; }
-.root .sazeoHighlights div:before { content: '▶'; content: '▶' / ''; color: var(--orange); font-size: 11px; margin-right: 10px; }
-.root .sazeo img { display: block; width: 100%; max-height: 154px; object-fit: cover; border-radius: 10px; }
 .root .lower { padding: 50px clamp(20px,3.8vw,65px); background: var(--bg); }
 .root .lower.white { background: #fff; }
 .root .sectionHeading { font-size: 32px; margin: 0 0 21px; }
@@ -366,8 +328,6 @@
   height: 40px;
   font-size: 24px;
 }
-.root .modalGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 13px; margin-top: 20px; }
-.root .modalGrid img { width: 100%; height: 165px; object-fit: cover; border-radius: 9px; }
 :global(html.dark) .root {
   --ink: #ecf4ff;
   --muted: #b7c8dd;
@@ -378,7 +338,7 @@
   background: #10233b;
   color: #e8f1ff;
 }
-:global(html.dark) .root .sazeo, :global(html.dark) .root .lower.white { background: #132941; }
+:global(html.dark) .root .lower.white { background: #132941; }
 :global(html.dark) .root .storyPanel,
 :global(html.dark) .root .awardCard,
 :global(html.dark) .root .galleryCard,
@@ -400,8 +360,6 @@
   .root .top nav { gap: 12px; }
   .root .top nav a { font-size: 11px; }
   .root .brand { font-size: 16px; }
-  .root .sazeo { grid-template-columns: 180px 1fr 1.15fr; }
-  .root .sazeo img { display: none; }
   .root .storyContent { gap: 22px; padding: 25px; }
   .root .directionPanel { padding-left: 20px; }
 }
@@ -419,8 +377,6 @@
   .root .storyPanel { grid-template-columns: 220px 1fr; }
   .root .storyContent { grid-template-columns: 1fr; gap: 20px; }
   .root .directionPanel { border-left: 0; border-top: 1px solid var(--stroke); padding: 16px 0 0; min-height: 0; }
-  .root .sazeo { grid-template-columns: 190px 1fr; gap: 15px; }
-  .root .sazeoHighlights { grid-column: 1/-1; border-left: 0; border-top: 1px solid var(--stroke); padding: 17px 0 0; }
 }
 @media (max-width: 650px) {
   .root .top { height: auto; min-height: 52px; flex-wrap: wrap; padding: 9px 15px; gap: 6px; }
@@ -432,7 +388,6 @@
   .root .heroCopy { order: 1; padding: 25px 24px 33px; }
   .root .heroCopy h1 { font-size: 42px; }
   .root .heroCopy h2 { font-size: 27px; }
-  .root .heroSubtitle { font-size: 13px; }
   .root .timeline { padding: 27px 16px; }
   .root .timelineTitle h2 { font-size: 34px; }
   .root .yearNavigation { gap: 8px; }
@@ -444,8 +399,6 @@
   .root .storyContent { padding: 22px; display: block; }
   .root .storyDescription h3 { font-size: 21px; }
   .root .directionPanel { margin-top: 20px; }
-  .root .sazeo { grid-template-columns: 1fr; padding: 28px 20px; }
-  .root .sazeoHighlights { grid-column: auto; }
   .root .awardGrid { grid-template-columns: 1fr; }
   .root .lower { padding: 35px 20px; }
   .root .modalBox { padding: 24px; }
@@ -498,9 +451,7 @@
 }
 .root .heroCopy h1 { font-size: clamp(36px,3.7vw,63px); line-height: 1.05; margin: 0 0 7px; }
 .root .heroCopy h2 { font-size: clamp(20px,2.15vw,35px); white-space: normal; line-height: 1.3; max-width: 670px; }
-.root .heroCopy .cta { align-self: flex-start; }
 .root .companyGroup { margin-top: clamp(21px,3.2vw,48px); width: 100%; max-width: 690px; }
-.root .companyTitle { font-size: 11px; letter-spacing: .06em; color: #9eb7d1; font-weight: 650; margin-bottom: 10px; }
 .root .companyCards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
 .root .companyCard {
   border: 1px solid #58718b;
@@ -514,7 +465,6 @@
   color: #fff;
   min-width: 0;
 }
-.root .companyCard.selected { border-color: #ff7a00; background: #ff7a0016; }
 .root .companyCard strong { font-size: clamp(11px,.96vw,15px); line-height: 1.25; overflow-wrap: anywhere; }
 .root .companyMonogram {
   display: grid;
@@ -600,7 +550,6 @@
   .root .companyCards { gap: 6px; }
   .root .companyCard { flex-direction: column; align-items: flex-start; gap: 4px; min-height: 72px; }
   .root .companyCard strong { font-size: 10px; }
-  .root .companyTitle { font-size: 10px; }
   .root .timelineUpper { grid-template-columns: 1fr; gap: 12px; }
   .root .timelineTitle h2 { font-size: 31px; }
   .root .yearViewport { width: 100%; }
@@ -831,7 +780,8 @@
 .root :global(#yearViewport) { scroll-behavior: smooth; overflow-x: auto; min-width: 0; }
 .root :global(#years) {
   justify-content: flex-start !important;
-  gap: clamp(9px,1.6vw,25px) !important;
+  --years-gap: clamp(9px,1.6vw,25px);
+  gap: var(--years-gap) !important;
   padding-left: max(8px,calc((100% - 96px)/2)) !important;
   padding-right: max(8px,calc((100% - 96px)/2)) !important;
   width: max-content;
@@ -840,8 +790,8 @@
 }
 .root :global(#years) .yearItem { flex: 0 0 96px; min-width: 96px; box-sizing: border-box; text-align: center; }
 
-/*Avoid cutting portrait subjects off. Keep source aspect ratio.*/
-.root .hero { height: clamp(480px,38vw,620px); grid-template-columns: minmax(0,42%) minmax(0,58%); }
+/*Avoid cutting portrait subjects off. Keep source aspect ratio.
+  (Desktop hero height and columns: see "Owner revision 13.12.2026" at the end of the file.)*/
 .root .heroPicture { display: flex; align-items: center; justify-content: center; background: #10253d; }
 .root .heroPicture img { width: 100%; height: 100%; object-fit: contain; object-position: center center; filter: none; }
 @media (max-width: 950px) {
@@ -849,7 +799,7 @@
 }
 @media (max-width: 700px) {
   .root .hero { display: flex; flex-direction: column; height: auto; min-height: 0; }
-  .root .heroPicture { height: auto; aspect-ratio: 1120/1366; max-height: none; }
+  .root .heroPicture { height: auto; aspect-ratio: 1148/1371; max-height: none; }
   .root .heroPicture img { width: 100%; height: 100%; object-fit: contain; }
   .root :global(#years) .yearItem { flex-basis: 84px; min-width: 84px; }
   .root :global(#years) {
@@ -949,6 +899,19 @@
 .root :global(#timeline) .expertiseRow .fullDirectionCard { height: 128px; }
 .root :global(#timeline) .expertiseRow .fullDirectionCard.centered { height: 150px; }
 .root :global(#timeline) .expertiseRow .directionContext { margin-bottom: 0; font-size: 12px; }
+/* owner, 13.12.2026: „აქ დააწერე, რამდენი აქტივობაა“ — a small count beside the row's name */
+.root .rowCount {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #ff71001f;
+  color: #b34f00;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+:global(html.dark) .root .rowCount { background: #ff710033; color: #ffb27a; }
 .root :global(#timeline) .expertiseRow .expertiseDots { margin-top: 2px; }
 :global(html.dark) .root :global(#timeline) .expertiseRow { border-color: #3e5368; }
 @media (max-width: 700px) {
@@ -976,19 +939,1095 @@
 :global(html.dark) .root .yearItem.current { color: #fff; }
 :global(html.dark) .root .modalBox p { color: #b7c8dd; }
 
-/* ---- Ported-image sizing (the design's <img> had no width/height attributes; next/image writes them) ---- */
-.root .sazeo img { height: auto; }
-/* the app mark is a square: shown at its own 128px (cut at 256 for 2x), not stretched to the 260px column.
-   It sits on the same light tile as the hero's company logos: its blue (#1565c0) is 5.4:1 on the tile but only
-   2.57:1 on the dark-mode section (#132941), so without the tile its edge nearly merges with the background. */
-.root .sazeo .sazeoMark {
-  width: 144px;
-  height: 144px;
-  padding: 8px;
-  box-sizing: border-box;
-  background: #f6f9fc;
-  max-height: none;
-  object-fit: contain;
+/* ---- Owner revision 13.12.2026: portrait flush left, hero a little lower, timeline on the first screen ----
+ * The picture column is exactly as wide as the portrait (portrait.webp is 1148x1371) at the hero's height, so the
+ * photo touches the left edge with no empty band beside it, and the copy moves left with it.
+ * The hero keeps its 38vw (480-620px) size and only gives way on a short window: 100svh minus the 52px header and
+ * the 152px the year strip needs under the hero (120px to the bottom of the milestone icons + 32px of air).
+ * Measured on the owner's 1512x744 window: hero 575 -> 540px, milestone icons end at 713px (were 747px, cut off).
+ * The copy's vertical gaps are tightened so it fits the lower hero without being clipped. */
+@media (min-width: 951px) {
+  .root .hero {
+    --hero-h: clamp(480px, min(38vw, 100svh - 204px), 620px);
+    /* at least that tall; a narrow laptop's copy (headline on two lines) may need more, and is never clipped */
+    height: auto;
+    min-height: var(--hero-h);
+    grid-template-columns: calc(var(--hero-h) * 1148 / 1371) minmax(0,1fr);
+  }
+  .root .heroCopy { padding-top: 16px; padding-bottom: 16px; }
+  .root .heroCopy h2 { margin-bottom: 16px; }
+  .root .futureStatement { margin-top: 0; margin-bottom: 16px; }
+  .root .companyGroup { margin-top: 16px; }
+}
+
+/* ---- Owner revision 13.12.2026: the year strip stays under the header while the timeline is scrolled ----
+ * position: sticky keeps the title + strip row (on a phone: the strip alone) pinned below the header until the
+ * timeline section ends. --top-h is the header's measured height (it wraps on a phone) and data-pinned marks the
+ * moment it is pinned (both set in portfolio.tsx): only then does it get the full-width background that the
+ * rows scroll under, and a shadow that separates it from them. */
+/* --bar-h: the section menu's bar while unrolled under the header (0 otherwise); the row slides with it */
+.root :global(#timeline) .timelineUpper { position: sticky; top: calc(var(--top-h, 52px) + var(--bar-h, 0px)); z-index: 30; transition: top .25s ease; }
+.root .timelineUpper[data-pinned],
+.root .yearNavigation[data-pinned] {
+  background: var(--bg);
+  box-shadow: 0 10px 12px -12px #0b294459, 0 0 0 100vmax var(--bg);
+  clip-path: inset(0 -100vmax -16px);
+}
+/* 8px of the section's top padding moves into the row, so the pinned title does not touch the header; the
+   unpinned page keeps its spacing (22px = 14px + 8px) */
+@media (min-width: 701px) {
+  .root :global(#timeline) { padding-top: 14px; }
+  .root :global(#timeline) .timelineUpper { padding-top: 8px; }
+}
+/* the "directions" link lands below the pinned row, not under it */
+.root .fiveRows[id] { scroll-margin-top: calc(var(--top-h, 52px) + var(--hold-h, 0px) - 48px); }
+@media (max-width: 700px) {
+  /* a phone stacks the title over the strip: pinning both would hold a third of the screen, so only the strip pins */
+  .root :global(#timeline) .timelineUpper { display: contents; }
+  .root .timelineTitle { margin-bottom: 12px; }
+  .root :global(#timeline) .yearNavigation { position: sticky; top: calc(var(--top-h, 52px) + var(--bar-h, 0px)); z-index: 30; margin-bottom: 14px; transition: top .25s ease; }
+}
+
+/* ---- Owner revision 13.12.2026: „ეს იკონი ასიმეტრიულია“ — the round prev/next arrows sit in the centre ----
+ * The ‹ › characters were placed by font metrics and sat 4px below the centre of the 39px row buttons. They are
+ * a centred 16px path now (chevron.tsx), and the buttons centre it on both axes. */
+.root .expertiseNav,
+.root .yearSide,
+.root .galleryControls button { display: grid; place-items: center; padding: 0; }
+.root .chevron { display: block; width: 16px; height: 16px; }
+
+/* ---- Owner revision 13.12.2026: work cards — photo, name and year under it, what was done in the corner ----
+ * „ამ ქარდის რედიზაინი: სურათი, ქვემოთ დასახელება და წელი, ზემოთ იკონი (მექანიკა მარტო თუ ელექტროობაც)“.
+ * „რომ დავაჭერ უაზროდ დახტის … მარცხნივ ან მარჯვნივ უნდა გადავიდეს ნელა, ანიმაციურად; კონტენტი არ ჩანს ქარდზე“:
+ * every card sits at the stage's centre and is moved out by its distance from it (--offset, set in
+ * expertise-rows.tsx), so a move glides the cards sideways and the clicked card into the centre. Five cards fill
+ * the stage (five widths + four 16px gaps + 8px at each end); the ones further out are past its clipped edge.
+ * The stage and the cards have their own classes, not the design's .expertiseStage / .fullDirectionCard: those
+ * carry `height: 173px !important` and the phone's `display: none` from earlier revisions, which held the stage
+ * at 184px and cut the name and year off the bottom of the 216px centre card. A drag or a swipe moves the row:
+ * the stage hands sideways finger moves to the page's script (touch-action: pan-y), and no text or image is
+ * dragged out of it. */
+.root .workStage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 240px;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.root .workCard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc((100% - 80px) / 5);
+  height: 184px;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid #d8e4f0;
+  border-radius: 13px;
+  background: linear-gradient(135deg,#fff,#f1f6fb);
+  color: #102844;
+  text-align: left;
+  overflow: hidden;
+  box-shadow: 0 5px 16px #0d2c4610;
+  /* 100% in translate() is the card's own width: one step is a card and a 16px gap */
+  transform: translate(calc(-50% + var(--offset, 0) * (100% + 16px)), -50%) scale(var(--scale, 1));
+  transition: transform .6s cubic-bezier(.22,.61,.36,1), height .6s cubic-bezier(.22,.61,.36,1), opacity .6s, visibility .6s, border-color .3s;
+}
+.root .workCard.centered {
+  --scale: 1.025;
+  height: 216px;
+  background: #fff;
+  border: 1.5px solid #ff7a0b;
+  box-shadow: 0 8px 22px #153c601a;
+}
+/* past the edge, or (in a row of fewer than five works) a repeat of a card already on the stage */
+.root .workCard[aria-hidden] { opacity: 0; }
+:global(html.dark) .root .workCard { background: #233b55; color: #fff; border-color: #415b78; }
+:global(html.dark) .root .workCard.centered { border-color: #ff7a0b; }
+.root .workPhoto { display: block; flex: 1; min-height: 0; background: #dfe7f0; }
+.root .workPhoto img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.root .workFooter { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 16px; }
+.root .workFooter strong { min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.root .workYear { flex: none; font-size: 12px; font-weight: 800; color: var(--orange); }
+.root .workDisciplines { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+/* owner: „ჯობია იკონს ტექსტი იყოს HVACR და LV“ — short text badges instead of the fan and bolt icons */
+.root .workDiscipline {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  padding: 0 8px;
   border-radius: 12px;
-  justify-self: end;
+  background: #fff;
+  color: #102944;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  line-height: 1;
+  box-shadow: 0 2px 8px #0b29443d;
+}
+@media (max-width: 700px) {
+  /* one card on the stage; its neighbours glide in from the sides. Off the stage they are hidden, so Tab does not
+     land on a card nobody can see (visibility flips at the end of a glide out and at the start of a glide in). */
+  .root .workStage { height: 256px; }
+  .root .workCard,
+  .root .workCard.centered { --scale: 1; width: min(100% - 16px, 352px); height: 232px; }
+  .root .workCard:not(.centered) { visibility: hidden; }
+  .root .workFooter strong { font-size: 15px; }
+}
+
+/* ---- Owner revision 13.12.2026: „რომ ავწევ, ჩემი სურათი გამოაჩინე ზემოთ, პატარაზე“ ----
+ * While the title + year strip row is pinned under the header (data-pinned, portfolio.tsx), a small round
+ * portrait appears at the left of „ჩემი გზა“ and the heading and its line make room for it. Only transforms and
+ * opacity change: the row keeps its height, so nothing under it moves when it pins. On a phone the title is not
+ * pinned (only the strip is), so the portrait never shows there.
+ * Then „წაშალე [the subtitle] და სურათი ოდნავ გაადიდე“: the subtitle is gone and the portrait is 64px (was 56).
+ * The crop centres the face of portrait.webp (1148x1371): the picture is drawn twice the circle's width and
+ * moved so that its face (53% across, 30% down) lands in the middle. */
+.root .timelineTitle { position: relative; }
+.root .pinnedPortrait {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--orange);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #10253d;
+  opacity: 0;
+  transform: scale(.6);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: opacity .3s, transform .3s;
+}
+.root .pinnedPortrait img { position: absolute; top: -22%; left: -56%; width: 200%; height: auto; max-width: none; }
+.root .timelineTitle h2,
+.root .timelineTitle .orangeLine { transform-origin: left center; transition: transform .3s; }
+.root .timelineUpper[data-pinned] .pinnedPortrait { opacity: 1; transform: none; }
+.root .timelineUpper[data-pinned] .timelineTitle h2 { transform: translateX(80px) scale(.8); }
+.root .timelineUpper[data-pinned] .timelineTitle .orangeLine { transform: translateX(80px); }
+
+/* ---- Owner revision 13.12.2026: the photo dialog is a viewer ----
+ * „პოპაპი იყოს დიდი და, მიუხედავად დიდი ან პატარა სურათისა, სურათს გაუკეთე stretch“, „გადიდებულზე შიგნიდანვე
+ * გალერეის დათვალიერება“ and „სურათს გვერდით მარჯვნივ ანოტაცია ჰქონდეს: რა ობიექტია, სადაა, რამდენი ფართია“.
+ * A dialog that shows a photo fills the screen (32px of the dimmed page around it, 1280px wide at most). The photo
+ * fills its side whatever its own size: it is scaled to cover the frame without being distorted, so a photo of
+ * another shape loses a strip at its edges instead of being squashed. The annotation stands to its right, and the
+ * strip of the set's photos under it browses the set (detail-modal.tsx). A dialog with text only keeps the
+ * design's 760px box. */
+.root .modalBox.modalMedia {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 360px;
+  grid-template-rows: minmax(0,1fr) auto;
+  grid-template-areas: "photo text" "strip text";
+  gap: 16px 32px;
+  width: min(1280px, 100%);
+  height: calc(100vh - 64px);
+  height: calc(100dvh - 64px);
+  max-height: none;
+  overflow: hidden;
+}
+.root .viewerPhoto {
+  grid-area: photo;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0e2844;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.root .viewerPhoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.root .viewerCount {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: #0b2944b3;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+/* the close button sits over this column's top right corner */
+.root .viewerText { grid-area: text; min-height: 0; overflow: auto; padding-right: 48px; }
+.root .viewerText h2 { margin-bottom: 16px; }
+.root .viewerFacts { display: grid; gap: 8px; margin: 0 0 16px; padding: 16px 0; border-top: 1px solid #dce5ef; border-bottom: 1px solid #dce5ef; }
+.root .viewerFacts div { display: grid; grid-template-columns: 112px minmax(0,1fr); gap: 8px; }
+.root .viewerFacts dt { color: #5d7390; font-size: 13px; }
+.root .viewerFacts dd { margin: 0; font-size: 14px; font-weight: 750; white-space: pre-line; }
+.root .viewerText p { margin: 0 0 16px; }
+.root .viewerCredit { display: block; color: #7a8ca0; font-size: 12px; line-height: 1.5; }
+.root .viewerStrip { grid-area: strip; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.root .viewerThumbs { position: relative; display: flex; flex: 1; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
+.root .viewerThumbs::-webkit-scrollbar { display: none; }
+.root .viewerThumb {
+  flex: none;
+  width: 96px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #dfe7f0;
+  opacity: .64;
+  transition: opacity .2s, border-color .2s;
+}
+.root .viewerThumb:hover,
+.root .viewerThumb[aria-current] { opacity: 1; }
+.root .viewerThumb[aria-current] { border-color: #ff7a0b; }
+.root .viewerThumb img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.root .viewerNav {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #0b2944;
+  color: #fff;
+}
+.root .viewerNav:hover { background: #ff7600; }
+:global(html.dark) .root .viewerFacts { border-color: #3e5368; }
+:global(html.dark) .root .viewerFacts dt,
+:global(html.dark) .root .viewerCredit { color: #b7c8dd; }
+@media (max-width: 900px) {
+  /* the photo on top, the strip under it, the annotation under that (it scrolls) */
+  .root .modalBox.modalMedia {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) auto minmax(0,1fr);
+    grid-template-areas: "photo" "strip" "text";
+    gap: 16px;
+    padding: 16px;
+  }
+  /* the close button gets its own line above the photo */
+  .root .modalBox.modalMedia { padding-top: 64px; }
+  .root .viewerText { padding-right: 0; }
+  .root .viewerThumb { width: 64px; height: 48px; }
+}
+
+/* ---- Owner revision 13.12.2026: the career in numbers, in the hero under the company cards ----
+ * First behind an icon in the menu, then „სტატისტიკა ხომ არ გამოვიტანოთ … ქვედა ზოლში ეგ ციფრები, ზემოთ კომპანიები …
+ * კუბიკებით … alignment left“ (career-stats.tsx): one row of small tiles from the copy's left edge. The hero's height is
+ * fixed (the year strip stays on the first screen), so the tiles take the room the company cards give up below
+ * (the cards' logo tiles are 56px now, not 82px); a row wider than the copy scrolls sideways instead of wrapping. */
+.root .heroStats {
+  /* one sideways row of any length: a tile is 112px, or as wide as its label needs (the wide hero and a phone make a grid) */
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 8px;
+  flex: none;
+  width: 100%;
+  max-width: 880px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.root .heroStats::-webkit-scrollbar { display: none; }
+/* a tile: the icon and the figure on the first line, what it counts under them; 40px tall */
+.root .heroStats li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  height: 40px;
+  min-width: 112px;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #ffffff0d;
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+  color: #fff;
+  animation: statIn .5s cubic-bezier(.22,.61,.36,1) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+.root .heroStatIcon { color: #ff9c4c; }
+.root .heroStats strong { font-size: 15px; font-weight: 800; line-height: 18px; white-space: nowrap; }
+/* 10px: the longest label, „ზედამხედველობა“, fits a 112px tile only at this size */
+.root .heroStats li > span { grid-column: 1 / -1; font-size: 10px; line-height: 14px; color: #9fb3c8; white-space: nowrap; }
+@keyframes statIn {
+  from { opacity: 0; transform: translateY(8px); }
+}
+/* below ~1225px the six tiles are wider than the copy: the row scrolls sideways, and its right edge fades so a
+ * tile cut off there reads as "more this way" (the end padding lets the last one scroll clear of the fade) */
+@media (min-width: 701px) and (max-width: 1224px) {
+  .root .heroStats { padding-right: 48px; mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+}
+/* a phone's hero grows with its copy: the tiles go two by two and need not scroll */
+@media (max-width: 700px) {
+  .root .heroStats { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; overflow: visible; margin-top: 16px; }
+  .root .heroStats li[data-wide] { grid-column: 1 / -1; }
+}
+
+/* ---- Owner revision 13.12.2026: five companies — „stepup და ენჯინეერს.გე“ beside the three cards ----
+ * One row of five on a wider screen (a second row would make the hero copy taller than the hero); on a phone they
+ * wrap three and two. Stepup has no logo file yet: its tile shows its name as a wordmark. */
+@media (min-width: 701px) {
+  .root .companyGroup { max-width: 880px; }
+  .root .companyCards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* a name stays on one line, so a narrow card never makes the hero copy taller than the hero */
+  .root .companyCard strong { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 26px; }
+}
+.root .companyWordmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #102944;
+  /* as large as before, but never wider than its tile: a long name (engineers.ge, 12 letters) is set smaller than a
+     short one (STEPUP). --chars is the name's length (portfolio.tsx); 1.55 = 1 / (~0.63em a letter, this weight and
+     spacing, measured), with a little room to spare */
+  font-size: min(clamp(14px, 1.4vw, 20px), calc(100cqi / var(--chars, 6) * 1.55));
+  font-weight: 800;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+/* the tile is the size the name is measured against, edge to edge */
+.root .companyThumb:has(.companyWordmark) { container-type: inline-size; padding-left: 0; padding-right: 0; }
+
+/* Owner, 13.12.2026: „ქარდები თანაბარი ზომის რომ იყოს“ (twice) and „8-ის ჯერადი … რომ 8-ზე იყოფოდეს“. The five
+ * company cards are 88px tall with a 56px logo tile, every size and gap a multiple of 8. On the wide hero (from 1225px)
+ * the cards span the copy and the figures stand beside the text: see „the wide hero“ block at the end of this file. */
+@media (min-width: 701px) {
+  .root .companyGroup { max-width: 880px; }
+  .root .companyCards { gap: 8px; }
+  .root .companyCard { height: 88px; min-height: 0 !important; box-sizing: border-box; padding: 4px !important; gap: 4px !important; }
+  .root .companyThumb { flex: none; height: 56px; padding: 8px; box-sizing: border-box; }
+  .root .companyCard strong { min-height: 0; font-size: 12px !important; line-height: 16px; }
+}
+
+/* Gallery stories (owner, 13.12.2026: „წელი, სად ვართ და რას ვაკეთებთ“): the year and place above what was done. */
+.root :global(#gallery) .galleryCard { gap: 8px; }
+.root :global(#gallery) .galleryWhen { display: block; padding: 0 4px; font-size: 12px; font-weight: 700; color: var(--orange-text); }
+
+/* Recommendations (owner, 13.12.2026: „აქ ჩაამატე რეკომენდატორები“, then dots drawn under them and „რეკომენდაციებიც
+ * ბევრი რომ იყოს“): right under the works, on their background; a row of three that scrolls a card at a time, a
+ * phone showing one with the next one peeking in, and the dots under it. */
+.root .recommendations { padding-top: 24px; }
+.root .recommendationStrip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 32px) / 3);
+  gap: 16px;
+  /* room for the cards' shadow inside the scrolling box */
+  margin: -8px 0;
+  padding: 8px 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.root .recommendationStrip::-webkit-scrollbar { display: none; }
+.root .recommendationStrip:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; border-radius: 16px; }
+.root .recommendationStrip > figure { scroll-snap-align: start; }
+/* a 24px target round an 8px dot; the current one stretches into a 24px pill, as under the works */
+.root .recommendationDots { display: flex; justify-content: center; margin-top: 16px; }
+.root .recommendationDots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.root .recommendationDots button::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+  background: #c3cfdc;
+  transition: width .3s ease, background-color .3s ease;
+}
+.root .recommendationDots button[aria-current="true"] { width: 40px; }
+.root .recommendationDots button[aria-current="true"]::before { width: 24px; background: var(--orange); }
+:global(html.dark) .root .recommendationDots button::before { background: #45627d; }
+:global(html.dark) .root .recommendationDots button[aria-current="true"]::before { background: var(--orange); }
+.root .recommendation {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 16px #0a203909;
+}
+.root .recommendationMark { flex-shrink: 0; color: var(--orange); }
+.root .recommendation blockquote { flex: 1; margin: 0; }
+.root .recommendation blockquote p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.root .recommendation figcaption { display: flex; flex-direction: column; gap: 4px; padding-top: 16px; border-top: 1px solid var(--stroke); }
+.root .recommendation figcaption strong { font-size: 14px; font-weight: 750; }
+.root .recommendation figcaption span { font-size: 12px; color: var(--muted); }
+:global(html.dark) .root .recommendation { background: #18324e; border-color: #38506b; }
+:global(html.dark) .root .recommendation blockquote p { color: #eff5ff; }
+:global(html.dark) .root .recommendation figcaption { border-color: #38506b; }
+:global(html.dark) .root .recommendation figcaption span { color: #b7c8dd; }
+@media (max-width: 900px) {
+  .root .recommendationStrip { grid-auto-columns: calc(100% - 32px); }
+}
+
+/* Nine menu links (13.12.2026: recommendations, top 10, partners and gallery joined) did not fit the header between the
+ * brand and the language buttons below ~1300px and pushed the page wider than the window (140px at 960px). Eight links
+ * and the e-mail and LinkedIn icons now (13.12.2026): with 8px gaps all of them stay in view down to ~1200px (measured:
+ * at the wider gaps they ran 7px past a 1301px window and hid 32px of links at 1280px); below that the menu scrolls
+ * sideways, as it already did below 950px. */
+@media (max-width: 1360px) {
+  /* shrinks and scrolls, but does not grow: a grown menu would leave its empty end between the last link and the icons */
+  .root .top nav { flex: 0 1 auto; min-width: 0; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .root .top nav::-webkit-scrollbar { display: none; }
+}
+
+/* The section menu (section-menu.tsx; owner, 13.12.2026: „მიმართულებებს რომ დააჭერ, ქვემოთ ჰორიზონტალურად ლურჯი
+ * რომ ჩამოიწიოს … გადასართავი ღილაკები … რომ დააჭერ, ის ამოიწიოს“): a blue bar that unrolls under the header with
+ * one 32px button per part of the section, centred, scrolling sideways when they are more than the width. It stays
+ * unrolled while parts are chosen (owner: „ან გათიშვის ღილაკს ან იგივე მენიუს ტექსტს“) and marks the one chosen. */
+.root .sectionBar {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  padding: 8px clamp(16px, 3.7vw, 64px);
+  background: #163f66;
+  border-bottom: 1px solid #34516c;
+  box-shadow: 0 16px 24px -16px #000a;
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition: clip-path .25s ease, visibility 0s linear .25s;
+}
+.root .sectionBar[data-open] { clip-path: inset(0 0 -40px 0); visibility: visible; transition: clip-path .25s ease, visibility 0s; }
+/* 40px clear on both sides: the × on the right, and the list stays centred */
+.root .sectionBar ul { display: flex; gap: 8px; margin: 0 40px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.root .sectionBar ul::-webkit-scrollbar { display: none; }
+.root .sectionBar li { flex: none; }
+.root .sectionBar li:first-child { margin-left: auto; }
+.root .sectionBar li:last-child { margin-right: auto; }
+.root .sectionBar button {
+  height: 32px;
+  padding: 0 16px;
+  border: 1px solid #ffffff33;
+  border-radius: 16px;
+  background: #ffffff0f;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.root .sectionBar button:hover, .root .sectionBar button:focus-visible { border-color: #ff9c4c; color: #ff9c4c; }
+.root .sectionBar button[aria-current="true"] { border-color: #ff9c4c; background: #ff9c4c; color: #0b2944; }
+.root .top nav a[aria-expanded="true"] { color: #ff9c4c; }
+/* „თაიმლაინი“ while it holds the year row at the top of the page */
+.root .top nav a[aria-pressed="true"] { text-decoration: underline 2px #ff9c4c; text-underline-offset: 6px; }
+/* owner, 13.12.2026: „გათიშვის ღილაკი დაუმატე“ — a round × at the bar's right end */
+.root .sectionBar .sectionBarClose {
+  position: absolute;
+  top: 8px;
+  right: clamp(16px, 3.7vw, 64px);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* Top 10 (owner, 13.12.2026: „ტოპ 10 ობიექტი საქართველოში … სექციაც გააკეთე“): ranked cards, five across. */
+/* Sazeo moved to the end (owner, 13.12.2026: „ეს ჩაიტანე ბოლოში“), so the top 10 follows the works and the
+   recommendations on the same background: a hairline marks where it starts */
+.root :global(#top) { border-top: 1px solid var(--stroke); }
+.root .topNote { margin: 0 0 24px; font-size: 12px; color: var(--muted); }
+.root .topGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.root .topCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 16px #0a203909;
+}
+.root .topPhoto { position: relative; display: block; height: 160px; border-radius: 8px; overflow: hidden; background: #e5edf5; }
+.root .topPhoto img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+.root .topCard:hover .topPhoto img { transform: scale(1.04); }
+/* white on #b84a00 is 5.23:1; on the brand orange it would be 2.76:1 */
+.root .topRank {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: #b84a00;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.root .topCard strong { padding: 0 4px; font-size: 14px; font-weight: 750; line-height: 1.3; }
+.root .topArea { padding: 0 4px; font-size: 18px; font-weight: 800; color: var(--orange-text); }
+.root .topMeta { padding: 0 4px 4px; font-size: 12px; color: var(--muted); }
+:global(html.dark) .root .topCard { background: #18324e; border-color: #38506b; color: #eff5ff; }
+:global(html.dark) .root .topMeta, :global(html.dark) .root .topNote { color: #b7c8dd; }
+@media (max-width: 1100px) {
+  .root .topGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .root .topGrid { gap: 8px; }
+  .root .topPhoto { height: 120px; }
+}
+
+/* International partners (owner, 13.12.2026: „უცხოელებთან კოლაბორაცია“): four cards, the name as a wordmark. */
+.root .partnerGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.root .partnerCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: var(--bg);
+}
+.root .partnerCard strong { font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: .02em; color: var(--ink); }
+.root .partnerCard span { font-size: 12px; font-weight: 700; color: var(--orange-text); }
+.root .partnerCard p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+:global(html.dark) .root .partnerCard { background: #18324e; border-color: #38506b; }
+:global(html.dark) .root .partnerCard strong { color: #fff; }
+:global(html.dark) .root .partnerCard p { color: #b7c8dd; }
+@media (max-width: 900px) {
+  .root .partnerGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .root .partnerCard { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root .heroStats li { animation: none; }
+  .root .topPhoto img { transition: none; }
+  .root .recommendationDots button::before { transition: none; }
+  .root .sectionBar, .root .sectionBar[data-open] { transition: none; }
+  .root :global(#timeline) .timelineUpper, .root :global(#timeline) .yearNavigation { transition: none; }
+  .root .workCard,
+  .root .pinnedPortrait,
+  .root .timelineTitle h2,
+  .root .timelineTitle .orangeLine { transition: none; }
+}
+
+/* ---- Owner revision 13.12.2026: „თაიმლაინი მაინც რომ არ დაიმალოს და სულ ჩანდეს, სანამ ამ ღილაკს არ დააჭერ“ ----
+ * The year row (on a phone the strip) stays pinned over the whole page, not only over the timeline. Sticky holds it
+ * while the timeline is read; near the timeline's end portfolio.tsx holds it fixed in the same place (data-held) and
+ * shows a placeholder of its size, so nothing under it moves. The menu's „თაიმლაინი“ lets it go: data-free on the
+ * section, and the row stays where it is in the timeline. Sections further down land under it when a link jumps. */
+.root .pinSpace { display: none; }
+.root :global(#timeline)[data-free] .timelineUpper,
+.root :global(#timeline)[data-free] .yearNavigation { position: relative; }
+/* after data-free: a row let go stays fixed until portfolio.tsx takes its placeholder away in the same frame, so the
+   page under it never moves; a fixed `top` would count the row's margins, the placeholder keeps them instead */
+.root :global(#timeline) .timelineUpper[data-held],
+.root :global(#timeline) .yearNavigation[data-held] { position: fixed; margin-top: 0; margin-bottom: 0; }
+.root :global(#timeline) ~ section[id] { scroll-margin-top: calc(58px + var(--hold-h, 0px)); }
+
+/* ---- Owner revision 13.12.2026: „ხაზი გაუსვი რომ სხვადასხვა კატეგორიის ტოპ 10 ია“ ----
+ * The top 10 is now his own pick of buildings across categories: the note under the heading is underlined in the
+ * menu's orange, and every card names its TOP 10 sector above the building („ტოპ 10 სექტორში“). Eight cards stand in two rows of four; nine
+ * or ten (he may add two) in rows of five. */
+.root .topNote {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: underline 2px #ff9c4c;
+  text-underline-offset: 6px;
+}
+:global(html.dark) .root .topNote { color: var(--ink); }
+.root .topGrid { grid-template-columns: repeat(var(--top-columns, 5), minmax(0, 1fr)); }
+.root .topKind { padding: 0 4px; font-size: 12px; font-weight: 700; color: var(--orange-text); }
+@media (max-width: 1100px) {
+  .root .topGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* owner, 13.12.2026, on the Telavi render whose title was cut off at the sides: „არ ჩანს“ — the viewer draws the
+   whole photo at the largest size that fits; the box's navy fills what the photo does not */
+.root .viewerPhoto img { object-fit: contain; }
+/* owner, 13.12.2026: „10 უნდა იყოს, რამე თუ აკლია ცარიელი გააკეთე“ — an empty place of the top 10, local page only */
+.root .topEmpty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px dashed var(--stroke);
+  border-radius: 16px;
+}
+.root .topEmpty .topPhoto { background: none; border: 1px dashed var(--stroke); }
+
+/* ---- Owner revision 13.12.2026: „ზემოთ გაანაწილე სტატისტიკა და კომპანიები ქვემოთ ჩამოწიე და მთელ სიგანეზე გაშალე
+ * სიმეტრიულად“ ----
+ * The figures leave the row under the company cards for the empty room beside the text, and the company cards move to
+ * the bottom across the copy's whole width (the wide layout is the „the wide hero“ block at the end of this file).
+ * Below 1225px the text needs that room: the copy is one column, the cards under the text and the figures' row under
+ * the cards, scrolling sideways. */
+.root .heroText { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+@media (min-width: 701px) {
+  .root .heroCopy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'text' 'companies' 'stats';
+    align-content: center;
+    justify-items: stretch;
+  }
+  .root .heroText { grid-area: text; }
+  .root .companyGroup { grid-area: companies; }
+  .root .heroStats { grid-area: stats; }
+}
+
+/* ---- Owner revision 13.12.2026, on the hero: „ეს წაშალე და დააწერე მუდმივი ზრდის 24 წელი“ (the „ჩემი ისტორია“
+ * button) ----
+ * The button's place holds one line of text with the years in orange. */
+.root .growthLine { margin: 0; font-size: 18px; line-height: 32px; font-weight: 700; }
+/* under the timeline's title (owner, 13.12.2026: „მარცხნივ გადაიტანე“), in the page's ink; .timelineTitle p would set
+   it in the small grey of a subtitle. It fades out while the row is pinned, as the title's subtitle went there
+   („წაშალე“), and keeps its place, so the pinned row does not change height. */
+.root .timelineTitle .growthLine { margin: 0; max-width: none; font-size: 15px; line-height: 24px; white-space: nowrap; color: inherit; transition: opacity .3s; }
+/* one line in the title's column (230px on his window): the words at the title's subtitle size, the years at 24px */
+.root .timelineTitle .growthLine strong { font-size: 24px; vertical-align: -1px; }
+.root .timelineUpper[data-pinned] .timelineTitle .growthLine { opacity: 0; }
+.root .growthLine strong { color: var(--orange); font-size: 32px; font-weight: 850; padding: 0 4px; vertical-align: -2px; }
+
+/* ---- Owner revision 13.12.2026, the wide hero (from 1225px): „სტატისტიკას დაუმატე … გაადიდე“, „იკონები ძაან
+ * გადიდდა და დააკორექტირე“ and „სიმაღლეში 2 ჯერ შეამცირე“ ----
+ * The text keeps the width its longest line needs (so the headline stays one line where it can) and the ten figures
+ * take the rest of the room beside it, up to two 224px columns of rows that share the text's height, top to bottom (the
+ * objects and the partners span both columns: the partners' label needs it, and it keeps the two columns even). The
+ * company cards stand along the bottom at half their stretched height, 80px with a ~48px logo. */
+@media (min-width: 1225px) {
+  .root .heroCopy {
+    grid-template-columns: auto minmax(328px, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'text stats' 'companies companies';
+    column-gap: 32px;
+    align-content: stretch;
+  }
+  /* owner, 13.12.2026: an arrow from the headline, the sentence and the growth line down to the figures' bottom edge,
+     then „სიმეტრიულობა აკლია რაღაცა ამ ტექსტს“ — the text runs from the figures' top edge to their bottom edge, its six
+     lines (name, subtitle, orange line, headline, sentence, growth line) evenly spaced, at least 16px apart */
+  .root .heroText { align-self: stretch; justify-content: space-between; row-gap: 16px; }
+  /* .heroCopy too: the h1/h2/orange-line margins are set on `.root .heroCopy h1` etc. */
+  .root .heroCopy .heroText > * { margin-top: 0; margin-bottom: 0; }
+  .root .heroStats {
+    /* the figures fill the room the text leaves and never make the hero taller: no height of their own, but at least
+       six rows of 48px */
+    contain: size;
+    min-height: 328px;
+    align-self: stretch;
+    justify-self: end;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(48px, 1fr);
+    align-content: stretch;
+    width: 100%;
+    max-width: 456px;
+    margin: 0;
+    overflow: visible;
+  }
+  .root .heroStats li { height: auto; padding: 4px 8px; row-gap: 0; align-content: center; grid-template-columns: 20px minmax(0, 1fr); }
+  .root .heroStats li .heroStatIcon { width: 20px; height: 20px; }
+  .root .heroStats li[data-wide] { grid-column: 1 / -1; }
+  .root .heroStats strong { font-size: 20px; line-height: 24px; }
+  .root .heroStats li > span { font-size: 11px; line-height: 16px; }
+  .root .companyGroup { width: 100%; max-width: none; }
+  .root .companyCards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* the logo alone, 48px tall as in the wide hero's rail, in the middle of its 80px card (its name, under it until
+     13.12.2026, is for a screen reader only: see the end of this file) */
+  .root .companyCard { height: 80px; justify-content: center; }
+  .root .companyThumb { flex: 0 0 48px; height: 48px; }
+}
+
+
+/* ---- Owner revision 13.12.2026, the wide hero from 1440px ----
+ * „კომპანიები მარცხნივ ჩამოწერე“ and „ლოგოები სურათისკენ მიწიე“, then, on four pictures of the arrangement, „ტექსტი
+ * ზემოთ სათაურივით რომ დააწერო და არა შუაში“, and on the page built from it: the name „აწიე და ცენტრში, align
+ * center“, the sentence „მეორე ხაზზე გადმოიტანე“, the orange line „წაშალე“, the figures „ჩამოწიე დარჩენილი სივრცის
+ * 70%-ით“, then the growth line under the timeline's title („მარცხნივ გადაიტანე“) and the figures „მანდ ჩამოწიე
+ * ქვემოთ“; on the rail, „ხაზი გადმოწიე ოდნავ“ and „ლოგოები სიმაღლეში გაზარდე, დააშორე ერთმანეთს, რომ სიმეტრიულად
+ * გაანაწილდნენ“.
+ * Two columns. By the photo (16px from it) a 152px rail of the five logos alone (their names stay for a screen reader),
+ * one per equal cell with a hairline between and a hairline down the rail's right edge, the hero's whole height but
+ * 32px at each end, so the logos stand evenly spread whatever the text does; a logo has up to 112x32px.
+ * Beside it, centred on one axis: the name on one line, the headline, the sentence under it, then the twelve figures
+ * four across in rows of 56px. The room the hero has to spare is shared 6 : 9 : 2 above the name, between the sentence
+ * and the figures (at least 24px) and under the figures: on his 1512x744 window the text stays where it stood and the
+ * figures come down into the growth line's place. The text's own wrapper steps aside (display: contents) so that its
+ * lines and the figures share one grid. Below 1440px the rail and the one-line name do not fit beside the photo: the
+ * 1225px block above holds. */
+@media (min-width: 1440px) {
+  .root .heroCopy {
+    padding-left: 16px;
+    grid-template-columns: 152px minmax(0, 1fr);
+    grid-template-rows: 6fr auto auto auto minmax(24px, 9fr) auto 2fr;
+    grid-template-areas: 'companies .' 'companies name' 'companies headline' 'companies future' 'companies .' 'companies stats' 'companies .';
+    row-gap: 0;
+  }
+  .root .heroText { display: contents; }
+  .root .heroCopy .heroText > * { justify-self: center; text-align: center; }
+  .root .heroCopy h1 { grid-area: name; font-size: clamp(40px, 3.5vw, 64px); white-space: nowrap; }
+  .root .heroCopy h1 br { display: none; }
+  .root .heroCopy .heroText > h2 { grid-area: headline; margin-top: 16px; }
+  .root .heroCopy .heroText > .futureStatement { grid-area: future; margin-top: 8px; }
+  .root .heroStats {
+    grid-area: stats;
+    contain: none;
+    min-height: 0;
+    align-self: start;
+    justify-self: stretch;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 56px;
+    max-width: none;
+    margin-top: 0;
+    /* owner, 13.12.2026: „ესენი სიგანეში ოდნავ შეაპატარავე“ — 48px in from each side (792px → 696px at 1512); 24px
+       under 1512px, where 48 would cut „საერთაშორისო ჯილდო“ (149px tiles at 1440) */
+    width: auto;
+    margin-inline: 24px;
+  }
+  @media (min-width: 1512px) {
+    .root .heroStats { margin-inline: 48px; }
+  }
+  .root .companyGroup { grid-area: companies; align-self: stretch; margin: 16px 0; padding-right: 24px; border-right: 1px solid #ffffff1f; }
+  .root .companyCards { height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 0; }
+  .root .companyCard {
+    height: auto;
+    justify-content: center;
+    padding: 0 !important;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    border: 0;
+    border-bottom: 1px solid #ffffff14;
+  }
+  .root .companyCard:last-child { border-bottom: 0; }
+  /* .heroCopy: the logo tile's veil is set further down this file, and a rail cell has none */
+  .root .heroCopy .companyThumb { flex: 0 0 64px; height: 64px; padding: 0; background: none; box-shadow: none; }
+  /* owner, 13.12.2026: „ლოგოები გაზარდე სიმეტრიულად“ — every logo as wide as the rail's cell, edge to edge (they were
+     98-111px of its 127): a logo file fills it as far as its 64px height lets it, a wordmark spreads its letters over it */
+  .root .heroCopy .companyWordmark { justify-content: space-between; letter-spacing: 0; }
+}
+
+/* The e-mail and LinkedIn links (contact-links.tsx): two icons in the header, icon and address in the contact. */
+.root .contactLinks { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+/* the icons stand right after the menu, where its „კონტაქტი“ link was (owner, 13.12.2026: „კონტაქტები მიწიე“), and the
+   two are centred together between the name and the theme and language buttons */
+.root .top nav { margin-left: auto; }
+.root .top .contactLinks { margin-right: auto; }
+/* on a phone the menu has its own row under the name: the icons end that row, so the name and the theme and language
+   buttons keep the first one to themselves (with the icons there too, the buttons fell to a third row: 118px header) */
+@media (max-width: 650px) {
+  .root .top nav { flex: 1 1 calc(100% - 80px); width: auto; margin-left: 0; }
+  .root .top .contactLinks { order: 4; margin-right: 0; }
+}
+.root .contactLinks > a { display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; }
+.root .top .contactLinks > a { justify-content: center; width: 32px; height: 32px; border-radius: 8px; }
+.root .top .contactLinks > a:hover, .root .top .contactLinks > a:focus-visible { color: #ff9c4c; background: #ffffff14; }
+.root .contactLinksText { flex-wrap: wrap; gap: 8px 32px; }
+.root .contact .contactLinksText > a { color: #ff9140; font-size: 19px; font-weight: 750; }
+
+/* ---- Owner revision 13.12.2026: „ფერადი ხაზი … წლებით ბავშვობა მერე გააზრება მერე პროფესიული ცხოვრება“ ----
+ * Under the milestone icons, a 4px line in the phase's color runs under its years (one piece per year, reaching across
+ * the gap to the next year of the same phase) and the phase's name stands at its start, on the line's own row, so the
+ * strip grows by only a few pixels. (Tried on the axis itself the same day; the owner: „ისევ ძველი ჯობია“.) The current
+ * year is lifted 3px (translateY): its piece is moved back into line. */
+.root .years { padding-bottom: 96px !important; }
+/* 119px since the direction lines (below) took the rows between the axis and here; its label is 14px tall, from 114px
+   (where the last direction row's name ends) to 128px, inside the strip's 129px */
+.root .phaseBand {
+  position: absolute;
+  top: 119px;
+  left: 0;
+  right: calc(-1 * var(--years-gap, 0px));
+  height: 4px;
+  background: var(--phase);
+  pointer-events: none;
+}
+.root .phaseBand[data-phase-end] { right: 0; border-radius: 0 2px 2px 0; }
+.root .phaseBand[data-phase='childhood'] { --phase: #4fb38a; }
+.root .phaseBand[data-phase='awareness'] { --phase: #4a8fd8; }
+.root .phaseBand[data-phase='profession'] { --phase: var(--orange); }
+.root .yearItem.current .phaseBand { transform: translateY(3px); }
+.root .phaseLabel {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: -5px;
+  padding-right: 8px;
+  background: var(--bg);
+  color: var(--phase);
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* ---- Owner revision 13.12.2026: „უნივერსიტეტის მერე იკონები მოვშალოთ და ხაზები შემოვიტანოთ, საიდანაც ჩავწერთ
+ * მონტაჟების პირველ ობიექტს, იქედან დაიწყოს მონტაჟები …“; a line per direction came out „ქაოსი“, so: „მთლიანად
+ * დაიშტრიხოს და კიბის საფეხურებს დაემსგავსება, ყოველ აწევაზე პატარა ლადერი იკონად, როგორც ზრდა“ and „ტექსტი ამ აწევებს
+ * შიგნიდან ჩავუსვათ“ ----
+ * A staircase standing on the professional path's line: one 12px step per direction (DIRECTION_LINES), from the point
+ * of the year of its first work to the end of the strip, stacked from 102px up, earliest at the bottom, so its top
+ * edge climbs a step every time a direction begins. The steps are hatched, each with a dashed 2px tread on top and a riser
+ * where it begins; the name stands inside its step on a cut-out of the hatching, and a three-rung ladder leans on the
+ * riser from outside, standing on the step below („კიბე გარედან მიადგი“). Five steps reach 54px, under the picked
+ * year's ring; the lowest ends at 114px, where the phase line's name begins.
+ *
+ * One piece per year (as the phase line), each exactly a year's pitch wide (left 0, right -gap) so that its hatching,
+ * shifted back by its own pitch times the year's index (--k), joins its neighbour's: a pitch of (tile + n) shifts by
+ * the same amount mod the 8px tile. The first and last pieces are cut with clip-path (start: at the year's point;
+ * end: at the button's edge) rather than made narrower, which would break that. The life icons (up to 2008) stay over
+ * the steps (z-index 2, white). */
+.root .stepLayer {
+  --clip-l: 0px;
+  --clip-r: 0px;
+  position: absolute;
+  top: calc(102px - var(--row) * 12px);
+  left: 0;
+  right: calc(-1 * var(--years-gap, 0px));
+  height: 12px;
+  /* owner, 13.12.2026: „ეს წყვეტილი ხაზები და გაამკრთალე“ — the tread is a dashed line (4px on, 4px off) and the lines
+     and the hatching are half and a third as strong as they were. The dashes are a background on the same 8px tile and
+     shift as the hatching does, so they run on unbroken from one year's piece to the next (a dashed border would start
+     its pattern over in every piece). */
+  background-image:
+    linear-gradient(90deg, #ff710080 0 4px, transparent 4px 8px),
+    linear-gradient(135deg, transparent 44.7%, #ff71001a 44.7% 55.3%, transparent 55.3%);
+  background-size: 8px 2px, 8px 8px;
+  background-repeat: repeat-x, repeat;
+  background-position: calc(var(--k) * -100%) 0, calc(var(--k) * -100%) 2px;
+  clip-path: inset(0 var(--clip-r) 0 var(--clip-l));
+  pointer-events: none;
+}
+.root .stepLayer[data-step-start] { --clip-l: calc(50% - var(--years-gap, 0px) / 2); }
+.root .stepLayer[data-step-end] { --clip-r: var(--years-gap, 0px); }
+.root .stepLayer[data-step-start]::before {
+  content: "";
+  position: absolute;
+  left: var(--clip-l);
+  top: 0;
+  width: 2px;
+  height: 12px;
+  background: linear-gradient(#ff710080 0 4px, transparent 4px 8px) 0 0 / 2px 8px repeat-y;
+}
+.root .stepLabel, .root .stepLadder { position: absolute; z-index: 1; pointer-events: none; }
+.root .stepLabel {
+  top: calc(103.5px - var(--row) * 12px);
+  left: calc(50% + 12px);
+  height: 10.5px;
+  padding: 0 4px;
+  background: var(--bg);
+  color: var(--orange-text);
+  font-size: 11px;
+  line-height: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+/* 9x12, its right edge 4px short of the riser, tilted 8deg towards it about its foot; set 0.6px higher, so that the
+   tilted box ends on the tread below (the lowest one on the phase name's top) */
+.root .stepLadder {
+  top: calc(101.4px - var(--row) * 12px);
+  left: calc(50% - 13px);
+  display: block;
+  width: 9px;
+  height: 12px;
+  color: var(--orange-text);
+  transform: rotate(8deg);
+  transform-origin: 50% 100%;
+}
+.root .stepLadder svg { display: block; width: 9px; height: 12px; }
+.root .yearItem.current .stepLayer, .root .yearItem.current .stepLabel { transform: translateY(3px); }
+.root .yearItem.current .stepLadder { transform: translateY(3px) rotate(8deg); }
+
+/* Owner, 13.12.2026: „ლოგოს კონტენტი გაამკრთალე როგორც ზედა ქარდებია“ — the logo tile is the figures' tile (a faint veil
+ * on the navy, not a white plate) and the logos are drawn light and quiet: inverted to grey, so the KAYA wordmark's
+ * single #366ba1, which would vanish on the navy, reads as light grey; a card comes up to full strength under the mouse. */
+.root .companyThumb { background: #ffffff0d; box-shadow: inset 0 0 0 1px #ffffff1f; }
+.root .companyThumb img { filter: invert(1) grayscale(1); opacity: .72; transition: transform .3s ease, opacity .3s ease; }
+.root .companyCard:hover .companyThumb img { opacity: 1; }
+.root .companyWordmark { color: #c4d3e3; opacity: .72; transition: opacity .3s ease; }
+.root .companyCard:hover .companyWordmark { opacity: 1; }
+/* a card with a site is a link (owner, 13.12.2026: „ლოგოებს … რომ დააჭერ საიტი ცალკე ფანჯარაში გახსენი“): it looks as
+   the others do, and the keyboard's ring is the page's orange */
+.root a.companyCard { text-decoration: none; cursor: pointer; }
+.root a.companyCard:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.root a.companyCard:focus-visible .companyThumb img, .root a.companyCard:focus-visible .companyWordmark { opacity: 1; }
+
+/* Under each logo, nothing: the logo shows the company's name, which is kept for a screen reader only (owner, 13.12.2026:
+ * what each does was written under it, then „არ ვარგა, ეგ ტექსტი მოაშორე“). */
+.root .companyCard > strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* from 701px to 950px the five stand three and two, as on a phone: five across leave the engineers.ge wordmark 8.7px */
+@media (min-width: 701px) and (max-width: 950px) {
+  .root .companyCards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* below 1225px too the card is its logo, in the middle, with 8px of room above and below it where the name stood */
+@media (max-width: 1224px) {
+  .root .companyCard { height: 72px; min-height: 0 !important; justify-content: center; }
+}
+@media (max-width: 700px) {
+  .root .companyCard { height: 80px; }
+}
+
+/* ---- The hero as a slider (hero-slides.tsx; owner, 13.12.2026: „ეს გვერდი სლაიდერი რომ იყოს, იცვლებოდეს“, „3
+ * საკმარისია … რამე სურათი ჩამისვი … საკაიფო სტილში“) ----
+ * From 1225px, where the text and the figures are one block: slides 1 and 2 lie over that block (over the column
+ * beside the logos from 1440px), slide 0 is the block itself, which stays in place and only fades, so the hero never
+ * changes height. A dot's bar fills in 7s and then the next slide comes; the bar stops while the hero is out of view,
+ * under the pointer on a slide's pictures, with the keyboard on the slider, and for less motion (no bar: no change). */
+.root .heroSlides { display: none; }
+@media (min-width: 1225px) {
+  /* align-self: the copy's align-items is flex-start, from its flex days */
+  .root .heroSlides { display: block; position: relative; z-index: 1; grid-row: 1; grid-column: 1 / -1; align-self: stretch; pointer-events: none; }
+  .root .heroCopy .heroText > *, .root .heroCopy .heroStats { transition: opacity .5s ease; }
+  .root .heroCopy:not([data-slide='0']) .heroText > *, .root .heroCopy:not([data-slide='0']) .heroStats { opacity: 0; pointer-events: none; }
+}
+@media (min-width: 1440px) {
+  .root .heroSlides { grid-column: 2; grid-row: 1 / -1; }
+}
+.root .heroSlide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 48px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(24px);
+  transition: opacity .5s ease, transform .5s ease, visibility 0s linear .5s;
+}
+.root .heroSlide[data-active] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity .6s ease .2s, transform .6s ease .2s, visibility 0s;
+}
+.root .slideTitle { position: relative; margin: 0; font-size: clamp(40px, 3.5vw, 64px); font-weight: 850; line-height: 1.1; letter-spacing: -1.6px; text-align: center; }
+.root .slideTitle[data-long] { font-size: clamp(24px, 2vw, 36px); letter-spacing: -.5px; }
+.root .slideLead { position: relative; margin: 8px 0 0; font-size: clamp(16px, 1.3vw, 22px); font-weight: 750; color: #ff8a25; text-align: center; }
+
+/* TOP 10: the first building of each sector, slanted like the orange mark of the page's name, its photo drifting in */
+.root .slidePanels { display: flex; width: 100%; height: clamp(160px, 48%, 320px); margin: 32px 0 0; padding: 0 0 0 8px; list-style: none; }
+.root .slidePanels li { flex: 1 1 0; min-width: 0; margin-left: -8px; transition: flex-grow .4s ease; }
+.root .slidePanels li:hover { flex-grow: 1.6; }
+.root .slidePanel {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #153552;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+}
+.root .slidePanel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.root .slidePanel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0a203900 35%, #0a2039eb 100%); }
+.root .slidePanel:hover img, .root .slidePanel:focus-visible img { transform: scale(1.06); }
+.root .slidePanel:focus-visible { outline: none; }
+.root .slidePanel:focus-visible::after { box-shadow: inset 0 -4px 0 var(--orange); }
+.root .slidePanelText { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 16px; display: grid; gap: 4px; }
+.root .slidePanelText span { font-size: 11px; line-height: 16px; font-weight: 750; color: #ff8a25; overflow-wrap: anywhere; }
+.root .slidePanelText strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.root .heroSlide[data-active] .slidePanels li { animation: slideRise .6s ease both; }
+.root .heroSlide[data-active] .slidePanels li:nth-child(2) { animation-delay: .08s; }
+.root .heroSlide[data-active] .slidePanels li:nth-child(3) { animation-delay: .16s; }
+.root .heroSlide[data-active] .slidePanels li:nth-child(4) { animation-delay: .24s; }
+.root .heroSlide[data-active] .slidePanels li:nth-child(5) { animation-delay: .32s; }
+.root .heroSlide[data-active] .slidePanel img, .root .heroSlide[data-active] .slideBackdrop { animation: slideDrift 8s ease-out both; }
+@keyframes slideRise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes slideDrift { from { transform: scale(1.12); } }
+
+/* Partners: over one of his buildings, the photo darkened to the hero's navy, the four on glass */
+.root .slideBackdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 16px; filter: grayscale(.35); }
+.root .heroSlide[data-kind='partners'] { overflow: hidden; border-radius: 16px; }
+.root .heroSlide[data-kind='partners']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 80% at 100% 100%, #ff71002e, #ff710000 60%), linear-gradient(180deg, #0a2039a6 0%, #0a2039eb 100%);
+}
+.root .slidePartners { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 32px 0 0; padding: 0; list-style: none; }
+.root .slidePartners li {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #0a203980;
+  box-shadow: inset 0 0 0 1px #ffffff29;
+  backdrop-filter: blur(8px);
+}
+.root .slidePartners li span:first-child { font-size: 11px; line-height: 16px; font-weight: 750; color: #ff8a25; }
+.root .slidePartners strong { font-size: 18px; line-height: 24px; font-weight: 850; overflow-wrap: anywhere; }
+.root .slidePartners li span:last-child { font-size: 12px; line-height: 16px; color: #c4d3e3; }
+.root .heroSlide[data-active] .slidePartners li { animation: slideRise .6s ease both; }
+.root .heroSlide[data-active] .slidePartners li:nth-child(2) { animation-delay: .08s; }
+.root .heroSlide[data-active] .slidePartners li:nth-child(3) { animation-delay: .16s; }
+.root .heroSlide[data-active] .slidePartners li:nth-child(4) { animation-delay: .24s; }
+.root .slideMore { position: absolute; right: 24px; bottom: 16px; font-size: 13px; line-height: 16px; font-weight: 750; color: #ff8a25; text-decoration: none; }
+.root .slideMore:hover, .root .slideMore:focus-visible { text-decoration: underline; }
+.root .slideCaption { position: absolute; z-index: 1; left: 24px; bottom: 16px; font-size: 11px; line-height: 16px; color: #c4d3e3; }
+
+/* the dots, under the slides: the current one is a bar that fills */
+.root .heroDots { position: absolute; top: 100%; left: 50%; display: flex; transform: translateX(-50%); pointer-events: auto; }
+.root .heroDots button { position: relative; width: 24px; height: 16px; padding: 0; border: 0; background: none; cursor: pointer; transition: width .3s ease; }
+.root .heroDots button::before { content: ''; position: absolute; left: 8px; right: 8px; top: 4px; height: 8px; border-radius: 4px; background: #ffffff47; }
+.root .heroDots button:hover::before { background: #ffffff80; }
+.root .heroDots button[aria-current] { width: 48px; }
+.root .heroDots button:focus-visible { outline: 2px solid var(--orange); outline-offset: 0; border-radius: 8px; }
+.root .heroDotFill { position: absolute; left: 8px; top: 4px; width: 0; height: 8px; border-radius: 4px; background: var(--orange); animation: heroDotFill 7s linear forwards; }
+@keyframes heroDotFill { to { width: calc(100% - 16px); } }
+.root .heroSlides[data-paused] .heroDotFill,
+.root .heroSlides:has(.slidePanels:hover, .slidePartners:hover, :focus-visible) .heroDotFill { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .root .heroDotFill { animation: none; width: calc(100% - 16px); }
+  .root .heroSlide, .root .heroSlide[data-active], .root .heroCopy .heroText > *, .root .heroCopy .heroStats { transition: none; }
+  .root .heroSlide[data-active] .slidePanels li, .root .heroSlide[data-active] .slidePartners li,
+  .root .heroSlide[data-active] .slidePanel img, .root .heroSlide[data-active] .slideBackdrop { animation: none; }
 }
