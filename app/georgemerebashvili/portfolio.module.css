@@ -1281,8 +1281,9 @@
   .root .companyCard strong { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 26px; }
 }
 .root .companyWordmark {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 100%;
   color: #102944;
   /* as large as before, but never wider than its tile: a long name (engineers.ge, 12 letters) is set smaller than a
@@ -1722,7 +1723,10 @@
   }
   .root .companyCard:last-child { border-bottom: 0; }
   /* .heroCopy: the logo tile's veil is set further down this file, and a rail cell has none */
-  .root .heroCopy .companyThumb { flex: 0 0 48px; height: 48px; background: none; box-shadow: none; }
+  .root .heroCopy .companyThumb { flex: 0 0 64px; height: 64px; padding: 0; background: none; box-shadow: none; }
+  /* owner, 13.12.2026: „ლოგოები გაზარდე სიმეტრიულად“ — every logo as wide as the rail's cell, edge to edge (they were
+     98-111px of its 127): a logo file fills it as far as its 64px height lets it, a wordmark spreads its letters over it */
+  .root .heroCopy .companyWordmark { justify-content: space-between; letter-spacing: 0; }
 }
 
 /* The e-mail and LinkedIn links (contact-links.tsx): two icons in the header, icon and address in the contact. */
@@ -1893,4 +1897,137 @@
 }
 @media (max-width: 700px) {
   .root .companyCard { height: 80px; }
+}
+
+/* ---- The hero as a slider (hero-slides.tsx; owner, 13.12.2026: „ეს გვერდი სლაიდერი რომ იყოს, იცვლებოდეს“, „3
+ * საკმარისია … რამე სურათი ჩამისვი … საკაიფო სტილში“) ----
+ * From 1225px, where the text and the figures are one block: slides 1 and 2 lie over that block (over the column
+ * beside the logos from 1440px), slide 0 is the block itself, which stays in place and only fades, so the hero never
+ * changes height. A dot's bar fills in 7s and then the next slide comes; the bar stops while the hero is out of view,
+ * under the pointer on a slide's pictures, with the keyboard on the slider, and for less motion (no bar: no change). */
+.root .heroSlides { display: none; }
+@media (min-width: 1225px) {
+  /* align-self: the copy's align-items is flex-start, from its flex days */
+  .root .heroSlides { display: block; position: relative; z-index: 1; grid-row: 1; grid-column: 1 / -1; align-self: stretch; pointer-events: none; }
+  .root .heroCopy .heroText > *, .root .heroCopy .heroStats { transition: opacity .5s ease; }
+  .root .heroCopy:not([data-slide='0']) .heroText > *, .root .heroCopy:not([data-slide='0']) .heroStats { opacity: 0; pointer-events: none; }
+}
+@media (min-width: 1440px) {
+  .root .heroSlides { grid-column: 2; grid-row: 1 / -1; }
+}
+.root .heroSlide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 48px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(24px);
+  transition: opacity .5s ease, transform .5s ease, visibility 0s linear .5s;
+}
+.root .heroSlide[data-active] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity .6s ease .2s, transform .6s ease .2s, visibility 0s;
+}
+.root .slideTitle { position: relative; margin: 0; font-size: clamp(40px, 3.5vw, 64px); font-weight: 850; line-height: 1.1; letter-spacing: -1.6px; text-align: center; }
+.root .slideTitle[data-long] { font-size: clamp(24px, 2vw, 36px); letter-spacing: -.5px; }
+.root .slideLead { position: relative; margin: 8px 0 0; font-size: clamp(16px, 1.3vw, 22px); font-weight: 750; color: #ff8a25; text-align: center; }
+
+/* TOP 10: the first building of each sector, slanted like the orange mark of the page's name, its photo drifting in */
+.root .slidePanels { display: flex; width: 100%; height: clamp(160px, 48%, 320px); margin: 32px 0 0; padding: 0 0 0 8px; list-style: none; }
+.root .slidePanels li { flex: 1 1 0; min-width: 0; margin-left: -8px; transition: flex-grow .4s ease; }
+.root .slidePanels li:hover { flex-grow: 1.6; }
+.root .slidePanel {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #153552;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
+}
+.root .slidePanel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.root .slidePanel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0a203900 35%, #0a2039eb 100%); }
+.root .slidePanel:hover img, .root .slidePanel:focus-visible img { transform: scale(1.06); }
+.root .slidePanel:focus-visible { outline: none; }
+.root .slidePanel:focus-visible::after { box-shadow: inset 0 -4px 0 var(--orange); }
+.root .slidePanelText { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 16px; display: grid; gap: 4px; }
+.root .slidePanelText span { font-size: 11px; line-height: 16px; font-weight: 750; color: #ff8a25; overflow-wrap: anywhere; }
+.root .slidePanelText strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.root .heroSlide[data-active] .slidePanels li { animation: slideRise .6s ease both; }
+.root .heroSlide[data-active] .slidePanels li:nth-child(2) { animation-delay: .08s; }
+.root .heroSlide[data-active] .slidePanels li:nth-child(3) { animation-delay: .16s; }
+.root .heroSlide[data-active] .slidePanels li:nth-child(4) { animation-delay: .24s; }
+.root .heroSlide[data-active] .slidePanels li:nth-child(5) { animation-delay: .32s; }
+.root .heroSlide[data-active] .slidePanel img, .root .heroSlide[data-active] .slideBackdrop { animation: slideDrift 8s ease-out both; }
+@keyframes slideRise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes slideDrift { from { transform: scale(1.12); } }
+
+/* Partners: over one of his buildings, the photo darkened to the hero's navy, the four on glass */
+.root .slideBackdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 16px; filter: grayscale(.35); }
+.root .heroSlide[data-kind='partners'] { overflow: hidden; border-radius: 16px; }
+.root .heroSlide[data-kind='partners']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 80% at 100% 100%, #ff71002e, #ff710000 60%), linear-gradient(180deg, #0a2039a6 0%, #0a2039eb 100%);
+}
+.root .slidePartners { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 32px 0 0; padding: 0; list-style: none; }
+.root .slidePartners li {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #0a203980;
+  box-shadow: inset 0 0 0 1px #ffffff29;
+  backdrop-filter: blur(8px);
+}
+.root .slidePartners li span:first-child { font-size: 11px; line-height: 16px; font-weight: 750; color: #ff8a25; }
+.root .slidePartners strong { font-size: 18px; line-height: 24px; font-weight: 850; overflow-wrap: anywhere; }
+.root .slidePartners li span:last-child { font-size: 12px; line-height: 16px; color: #c4d3e3; }
+.root .heroSlide[data-active] .slidePartners li { animation: slideRise .6s ease both; }
+.root .heroSlide[data-active] .slidePartners li:nth-child(2) { animation-delay: .08s; }
+.root .heroSlide[data-active] .slidePartners li:nth-child(3) { animation-delay: .16s; }
+.root .heroSlide[data-active] .slidePartners li:nth-child(4) { animation-delay: .24s; }
+.root .slideMore { position: absolute; right: 24px; bottom: 16px; font-size: 13px; line-height: 16px; font-weight: 750; color: #ff8a25; text-decoration: none; }
+.root .slideMore:hover, .root .slideMore:focus-visible { text-decoration: underline; }
+.root .slideCaption { position: absolute; z-index: 1; left: 24px; bottom: 16px; font-size: 11px; line-height: 16px; color: #c4d3e3; }
+
+/* the dots, under the slides: the current one is a bar that fills */
+.root .heroDots { position: absolute; top: 100%; left: 50%; display: flex; transform: translateX(-50%); pointer-events: auto; }
+.root .heroDots button { position: relative; width: 24px; height: 16px; padding: 0; border: 0; background: none; cursor: pointer; transition: width .3s ease; }
+.root .heroDots button::before { content: ''; position: absolute; left: 8px; right: 8px; top: 4px; height: 8px; border-radius: 4px; background: #ffffff47; }
+.root .heroDots button:hover::before { background: #ffffff80; }
+.root .heroDots button[aria-current] { width: 48px; }
+.root .heroDots button:focus-visible { outline: 2px solid var(--orange); outline-offset: 0; border-radius: 8px; }
+.root .heroDotFill { position: absolute; left: 8px; top: 4px; width: 0; height: 8px; border-radius: 4px; background: var(--orange); animation: heroDotFill 7s linear forwards; }
+@keyframes heroDotFill { to { width: calc(100% - 16px); } }
+.root .heroSlides[data-paused] .heroDotFill,
+.root .heroSlides:has(.slidePanels:hover, .slidePartners:hover, :focus-visible) .heroDotFill { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .root .heroDotFill { animation: none; width: calc(100% - 16px); }
+  .root .heroSlide, .root .heroSlide[data-active], .root .heroCopy .heroText > *, .root .heroCopy .heroStats { transition: none; }
+  .root .heroSlide[data-active] .slidePanels li, .root .heroSlide[data-active] .slidePartners li,
+  .root .heroSlide[data-active] .slidePanel img, .root .heroSlide[data-active] .slideBackdrop { animation: none; }
 }

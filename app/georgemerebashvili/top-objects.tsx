@@ -42,6 +42,12 @@ const topSlides = (lang: Lang): ModalContent[] =>
 /** The slide of a building's first photo. */
 const firstSlide = (index: number) => TOP_OBJECTS.slice(0, index).reduce((count, top) => count + top.images.length, 0);
 
+/** Opens the viewer on a building's first photo; it browses every photo of the list (the cards and the hero's slide). */
+export const openTopViewer = (top: TopObject, lang: Lang, trigger: HTMLElement, onOpenModal: OpenModalHandler) => {
+  const slides = topSlides(lang);
+  onOpenModal(slides[firstSlide(TOP_OBJECTS.indexOf(top))], trigger, slides);
+};
+
 /**
  * The owner's top buildings across sectors, in his order (owner, 13.12.2026: „აი ეს ტოპ 10 ობიექტი … ჩასვი“,
  * „ხაზი გაუსვი რომ სხვადასხვა კატეგორიის ტოპ 10 ია“). A card shows its rank, sector, name, area and year; a figure
@@ -55,7 +61,7 @@ export function TopObjects({lang, onOpenModal}: {lang: Lang; onOpenModal: OpenMo
       <h2 className={styles.sectionHeading}>{pick(TOP_COPY.heading, lang)}</h2>
       <p className={styles.topNote}>{pick(TOP_COPY.note, lang)}</p>
       <ol className={styles.topGrid} style={{'--top-columns': TOP_OBJECTS.length + TOP_EMPTY_SLOTS > 8 ? 5 : 4} as CSSProperties}>
-        {TOP_OBJECTS.map((top, index) => {
+        {TOP_OBJECTS.map((top) => {
           const name = nameOf(top, lang);
           const sector = pick(top.sector, lang);
           const area = top.area === undefined ? '' : pick(STATS_COPY.area(top.area), lang);
@@ -68,10 +74,7 @@ export function TopObjects({lang, onOpenModal}: {lang: Lang; onOpenModal: OpenMo
                 className={styles.topCard}
                 // the visible text is part of the name, in its order (WCAG 2.5.3)
                 aria-label={`${pick(TOP_COPY.openObject, lang)}: ${[`${rank} ${sector}`, name, area, when].filter(Boolean).join(', ')}`}
-                onClick={(event) => {
-                  const slides = topSlides(lang);
-                  onOpenModal(slides[firstSlide(index)], event.currentTarget, slides);
-                }}
+                onClick={(event) => openTopViewer(top, lang, event.currentTarget, onOpenModal)}
               >
                 <span className={styles.topPhoto}>
                   {/* the caption under it says what it shows */}

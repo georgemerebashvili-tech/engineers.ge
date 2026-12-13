@@ -5,6 +5,7 @@ import {
   LIFE_PHASES,
   PARTNERS,
   RECOMMENDATIONS,
+  STATS_COPY,
   TOP_OBJECTS,
   WORK_ROWS,
   directionLines,
@@ -80,6 +81,15 @@ const settle = async (page: Page) => {
   await expect.poll(async () => last === (last = await page.evaluate(() => Math.round(window.scrollY))), {intervals: [200]}).toBe(true);
   return last;
 };
+
+/**
+ * Waits for the hero's figures to finish rising in. Only theirs: the slider's bar is an animation too, one that runs
+ * 7s and is then removed (its `finished` rejects).
+ */
+const tilesRisen = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(document.querySelector('[data-testid="hero-stats"]')!.getAnimations({subtree: true}).map((animation) => animation.finished))
+  );
 
 /** The portfolio's own dialog: the cookie banner is a role="dialog" too, but it has an aria-label, not an aria-labelledby. */
 const portfolioDialog = (page: Page) => page.locator('[role="dialog"][aria-labelledby]');
@@ -775,6 +785,15 @@ test.describe('portfolio page', () => {
       // as wide as the tile, like the logos beside it, and never under 10px (engineers.ge is 10.9px in the
       // five-across row at 951px)
       expect(words.every((word) => word.size >= 10), `${width}: ${JSON.stringify(words)}`).toBe(true);
+      // nothing under the logos any more (13.12.2026): each logo's tile in the middle of its card, as much room above
+      // it as below
+      const rooms = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('#home [role="group"] > div > *')).map((card) => {
+          const [outer, inner] = [card.getBoundingClientRect(), card.querySelector('div')!.getBoundingClientRect()];
+          return Math.round(Math.abs(inner.top - outer.top - (outer.bottom - inner.bottom)));
+        })
+      );
+      expect(rooms.every((room) => room <= 1), `${width}: ${rooms}`).toBe(true);
     }
   });
 
@@ -1603,7 +1622,7 @@ test.describe('the career in numbers beside the hero text', () => {
 
   /** Where the text, the tiles and the company cards are, once the tiles' rise-in is over. */
   const heroGrid = async (page: Page) => {
-    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    await tilesRisen(page);
     return page.evaluate(() => {
       const round = (value: number) => Math.round(value * 100) / 100;
       const copy = document.querySelector('#home')!.children[1];
@@ -1678,7 +1697,7 @@ test.describe('the career in numbers beside the hero text', () => {
    * Where the rail, the text's lines and the figures are, once the tiles' rise-in is over.
    */
   const heroRail = async (page: Page) => {
-    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    await tilesRisen(page);
     return page.evaluate(() => {
       const round = (value: number) => Math.round(value * 100) / 100;
       const box = (element: Element) => element.getBoundingClientRect();
@@ -1703,8 +1722,25 @@ test.describe('the career in numbers beside the hero text', () => {
         railWidth: round(box(group).width),
         railTop: round(box(group).top - content.top),
         railBottom: round(content.bottom - box(group).bottom),
-        // „ლოგოები სიმაღლეში გაზარდე“: each logo's box is 48px tall (it was 40), and as wide as the rail's cell (152px less its 24px gap and 1px line)
+        // „ლოგოები სიმაღლეში გაზარდე“, then „გაზარდე სიმეტრიულად“: each logo's box is 64px tall (it was 40, then 48), and
+        // as wide as the rail's cell (152px less its 24px gap and 1px line)
         thumbs: [...new Set(Array.from(group.querySelectorAll(':scope > div > * > div')).map((thumb) => `${Math.round(box(thumb).width)}x${Math.round(box(thumb).height)}`))],
+        // „ლოგოები გაზარდე სიმეტრიულად“: each logo as wide as its cell — a file as far as the tile's height lets it,
+        // a wordmark's letters spread edge to edge
+        artWidths: Array.from(group.querySelectorAll(':scope > div > * > div')).map((thumb) => {
+          const tile = box(thumb);
+          const img = thumb.querySelector('img');
+          if (img) {
+            // the picture is contained in the img's own box (the tile less its padding)
+            const [width, height] = [Number(img.getAttribute('width')), Number(img.getAttribute('height'))];
+            const frame = box(img);
+            return Math.round(Math.min(frame.width / width, frame.height / height) * width);
+          }
+          const range = document.createRange();
+          range.selectNodeContents(thumb.firstElementChild!);
+          const text = range.getBoundingClientRect();
+          return text.left - tile.left <= 0.5 && tile.right - text.right <= 0.5 ? Math.round(text.width) : -1;
+        }),
         cardLefts: [...new Set(cards.map((card) => round(card.left)))],
         cardHeights: [...new Set(cards.map((card) => Math.round(card.height)))],
         cardGaps: [...new Set(cards.slice(1).map((card, index) => round(card.top - cards[index].bottom)))],
@@ -1754,7 +1790,8 @@ test.describe('the career in numbers beside the hero text', () => {
         // the rail: the five logos alone, one per equal cell, a hairline down its edge („ხაზი გადმოწიე ოდნავ“: 16px
         // further from the logos than it was), spread over the hero's height
         expect(Math.abs(layout.railFromPhoto - 16)).toBeLessThanOrEqual(0.5);
-        expect(layout).toMatchObject({railWidth: 152, railTop: 16, railBottom: 16, railEdge: '1px', heading: 1, cardGaps: [0], thumbs: ['127x48']});
+        expect(layout).toMatchObject({railWidth: 152, railTop: 16, railBottom: 16, railEdge: '1px', heading: 1, cardGaps: [0], thumbs: ['127x64']});
+        expect(layout.artWidths).toEqual([127, 127, 127, 127, 127]);
         // the copy 32px from the rail, the figures the inset under them further (see listRight)
         expect(layout.textFromRail).toBe(32 + (width >= 1512 ? 48 : 24));
         expect(layout.cardLefts).toHaveLength(1);
@@ -1834,7 +1871,7 @@ test.describe('the career in numbers beside the hero text', () => {
   test('on a narrow laptop the row scrolls sideways, no label is cut, and its last tile scrolls clear of the fade', async ({page}) => {
     await page.setViewportSize({width: 1100, height: 700});
     await openPortfolio(page);
-    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    await tilesRisen(page);
     const row = await page.getByTestId('hero-stats').evaluate((list) => {
       const hero = document.querySelector('#home')!.getBoundingClientRect();
       const tiles = Array.from(list.querySelectorAll('li'));
@@ -1877,7 +1914,8 @@ test.describe('the hero text', () => {
   test('says „მუდმივი ზრდის N წელი“ under the timeline\'s title, N the same as the professional path; the hero holds three lines', async ({page}) => {
     await openPortfolio(page);
     const hero = page.locator('#home');
-    await expect(hero.getByRole('button')).toHaveCount(0);
+    // the „ჩემი ისტორია“ button is gone: the hero's only buttons are the slider's dots (a hidden slide's pictures are inert)
+    expect(await hero.getByRole('button').evaluateAll((buttons) => buttons.every((button) => button.parentElement!.className.includes('heroDots')))).toBe(true);
     await expect(hero).not.toContainText('ჩემი ისტორია');
     // „იდენტური რომ იყოს, სისტემიდან იღებდეს მონაცემებს“: counted from the first uploaded work, the very number the
     // strip's „პროფესიული გზა“ shows
@@ -2510,5 +2548,171 @@ test.describe('demo content', () => {
       partnerProjects: 4,
       topEmpty: 10 - TOP_OBJECTS.length
     });
+  });
+});
+
+/**
+ * Owner, 13.12.2026: „ეს გვერდი სლაიდერი რომ იყოს, იცვლებოდეს“, „3 საკმარისია … რამე სურათი ჩამისვი“, then „მონტაჟები,
+ * პროექტირება და ა.შ. … წარმოებაც და პროექტირებაც“ (hero-slides.tsx).
+ */
+test.describe('the hero slides', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  const ROWS = ['design', 'manufacturing', 'installation', 'supervision', 'service'] as const;
+  const rowOf = (key: (typeof ROWS)[number]) => WORK_ROWS.find((row) => row.key === key)!;
+  const dots = (page: Page) => page.locator('#home [class*="heroDots"] button');
+  // the cookie banner of a fresh browser lies over the dots at this size: the dots are pressed as a script presses them
+  const show = async (page: Page, index: number) => {
+    await dots(page).nth(index).dispatchEvent('click');
+    await expect(page.locator('#home > div').nth(1)).toHaveAttribute('data-slide', String(index));
+  };
+  const state = (page: Page) =>
+    page.evaluate(() => {
+      const box = (element: Element) => element.getBoundingClientRect();
+      const copy = document.querySelector('#home h1')!.closest('[data-slide]')!;
+      const rail = copy.querySelector('[role="group"]')!;
+      const slide = copy.querySelector('[data-kind][data-active]');
+      const region = copy.querySelector('[class*="heroSlides"]')!;
+      const style = getComputedStyle(copy);
+      return {
+        hero: Math.round(box(document.querySelector('#home')!).height),
+        h1: getComputedStyle(copy.querySelector('h1')!).opacity,
+        stats: getComputedStyle(copy.querySelector('[data-testid="hero-stats"]')!).opacity,
+        kind: slide?.getAttribute('data-kind') ?? null,
+        opacity: slide ? getComputedStyle(slide).opacity : null,
+        title: slide?.querySelector('p')?.textContent ?? null,
+        lead: slide?.querySelectorAll('p')[1]?.textContent ?? null,
+        names: slide ? Array.from(slide.querySelectorAll('li strong')).map((name) => name.textContent) : [],
+        loaded: slide ? Array.from(slide.querySelectorAll('img')).every((img) => img.complete && img.naturalWidth > 0) : null,
+        // the slide lies over the column beside the logos, 32px from their line to the copy's right padding
+        place: slide
+          ? [box(slide).left - box(rail).right, box(copy).right - parseFloat(style.paddingRight) - box(slide).right, box(slide).top - box(copy).top].map(
+              (value) => Math.round(value) || 0
+            )
+          : null,
+        inside: slide
+          ? Array.from(slide.querySelectorAll('p, li, a, span')).every((element) => {
+              const [inner, outer] = [box(element), box(slide)];
+              return inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5;
+            })
+          : null,
+        // the dots under the slides, in the middle of the column, inside the hero
+        dots: [
+          box(region).left + box(region).width / 2 - (box(region.lastElementChild!).left + box(region.lastElementChild!).width / 2),
+          box(copy).bottom - box(region.lastElementChild!).bottom
+        ].map((value) => Math.round(value) || 0)
+      };
+    });
+
+  test('the hero, a slide for each direction of work, the TOP 10 and the partners, the hero never changing height', async ({page}) => {
+    // „ოკ“ to supervision and service as well: eight slides
+    await openPortfolio(page);
+    await expect(dots(page)).toHaveCount(8);
+    expect(await dots(page).evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label')))).toEqual([
+      'სლაიდი 1 / 8: მთავარი',
+      ...ROWS.map((key, index) => `სლაიდი ${index + 2} / 8: ${rowOf(key).title.ka}`),
+      'სლაიდი 7 / 8: TOP 10',
+      'სლაიდი 8 / 8: პარტნიორები'
+    ]);
+    await expect(dots(page).first()).toHaveAttribute('aria-current', 'true');
+    const first = await state(page);
+    expect(first).toMatchObject({h1: '1', stats: '1', kind: null});
+    expect(first.dots).toEqual([0, 0]);
+
+    // each direction: its own works, the first five of its row, their photos loaded
+    for (const [index, key] of ROWS.entries()) {
+      await show(page, index + 1);
+      await expect.poll(async () => (await state(page)).opacity).toBe('1');
+      const row = rowOf(key);
+      const area = row.cards.reduce((sum, card) => sum + (card.area ?? 0), 0);
+      const now = await state(page);
+      expect(now).toMatchObject({kind: key, h1: '0', stats: '0', title: row.title.ka, loaded: true, inside: true, hero: first.hero, dots: [0, 0]});
+      expect(now.lead).toBe(`${row.cards.length} ნამუშევარი${area > 0 ? ` · ${STATS_COPY.area(area).ka}` : ''}`);
+      expect(now.names).toEqual(row.cards.slice(0, 5).map((card) => card.object.ka));
+      expect(now.place).toEqual([32, 0, 16]);
+    }
+
+    // the TOP 10: the first building of each sector, in his order
+    await show(page, 6);
+    await expect.poll(async () => (await state(page)).opacity).toBe('1');
+    const sectors = new Set<string>();
+    const firsts = TOP_OBJECTS.filter((top) => !sectors.has(top.sector.en) && sectors.add(top.sector.en)).slice(0, 5);
+    expect(await state(page)).toMatchObject({kind: 'top', title: 'TOP 10', names: firsts.map((top) => top.name.ka), loaded: true, inside: true, hero: first.hero});
+
+    // the partners over a photo of his own, with the countries they come from
+    await show(page, 7);
+    await expect.poll(async () => (await state(page)).opacity).toBe('1');
+    expect(await state(page)).toMatchObject({
+      kind: 'partners',
+      names: PARTNERS.map((partner) => partner.name),
+      lead: [...new Set(PARTNERS.map((partner) => partner.country!.ka))].join(' · '),
+      loaded: true,
+      inside: true,
+      hero: first.hero
+    });
+    await expect(page.locator('[data-kind="partners"] a')).toHaveAttribute('href', '#partners');
+
+    // back to the hero's own text
+    await show(page, 0);
+    await expect.poll(async () => (await state(page)).h1).toBe('1');
+    expect((await state(page)).kind).toBeNull();
+    // a hidden slide cannot be reached: it is inert
+    expect(await page.locator('[data-kind]').evaluateAll((slides) => slides.every((slide) => (slide as HTMLElement).inert))).toBe(true);
+  });
+
+  test('a picture opens its work or building in the viewer', async ({page}) => {
+    await openPortfolio(page);
+    await show(page, 1);
+    await page.locator('[data-kind="design"] button').first().dispatchEvent('click');
+    const work = rowOf('design').cards[0];
+    await expect(portfolioDialog(page)).toContainText(`${work.object.ka}, ${work.place!.ka}`);
+    await page.keyboard.press('Escape');
+    await show(page, 6);
+    await page.locator('[data-kind="top"] button').first().dispatchEvent('click');
+    await expect(portfolioDialog(page)).toContainText(TOP_OBJECTS[0].name.ka);
+  });
+
+  test('moves on by itself, and stops while a picture is under the pointer or the hero is out of view', async ({page}) => {
+    // a slide stays 7s, and each stop is watched for 8s
+    test.setTimeout(60_000);
+    await openPortfolio(page);
+    const slide = () => page.locator('#home > div').nth(1).getAttribute('data-slide');
+    const bar = page.locator('#home [class*="heroDotFill"]');
+    await expect.poll(slide, {timeout: 10_000}).toBe('1');
+    // the bar stops under the pointer: the pointer is put on the pictures as the slide comes (a hover() would first
+    // wait for them to stand still, and on a busy machine the 7s could run out meanwhile)
+    await show(page, 1);
+    const pictures = (await page.locator('[data-kind="design"] [class*="slidePanels"]').boundingBox())!;
+    await page.mouse.move(pictures.x + pictures.width / 2, pictures.y + pictures.height / 2);
+    await expect(bar).toHaveCSS('animation-play-state', 'paused');
+    // a change already under way when the bar stopped lands first
+    await page.waitForTimeout(500);
+    const held = await slide();
+    await page.waitForTimeout(8000);
+    expect(await slide()).toBe(held);
+    await page.mouse.move(8, 400);
+    await expect(bar).toHaveCSS('animation-play-state', 'running');
+    await expect.poll(slide, {timeout: 10_000}).not.toBe(held);
+    // and out of view
+    await page.evaluate(() => window.scrollTo(0, 2000));
+    await expect(bar).toHaveCSS('animation-play-state', 'paused');
+    await page.waitForTimeout(500);
+    const away = await slide();
+    await page.waitForTimeout(8000);
+    expect(await slide()).toBe(away);
+  });
+
+  test('for less motion the slides only change by their dots', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await openPortfolio(page);
+    const bar = page.locator('#home [class*="heroDotFill"]');
+    await expect(bar).toHaveCSS('animation-name', 'none');
+  });
+
+  test('below 1225px the hero is one slide, with no dots', async ({page}) => {
+    await page.setViewportSize({width: 1100, height: 700});
+    await openPortfolio(page);
+    await expect(dots(page).first()).toBeHidden();
+    await expect(page.locator('#home h1')).toHaveCSS('opacity', '1');
   });
 });

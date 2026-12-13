@@ -1171,6 +1171,32 @@ export const PARTNERS: readonly Partner[] = PARTNER_LIST.map((partner) =>
   SHOW_DEMO && PARTNER_PROJECTS_DEMO[partner.name] ? {...partner, project: PARTNER_PROJECTS_DEMO[partner.name]} : partner
 );
 
+/* ------------------------------------------------------------ hero slides */
+
+/**
+ * Owner, 13.12.2026: „ეს გვერდი სლაიდერი რომ იყოს, იცვლებოდეს“, „3 საკმარისია ამ ეტაპზე და რამე სურათი ჩამისვი …
+ * საკაიფო სტილში რომ იყოს“, then „ვაა რა მაგარი იდეა … მონტაჟები, პროექტირება და ა.შ. ჩატვირთე, კიდევ დაუმატე, რანდომ
+ * მონაცემები იყოს, წარმოებაც და პროექტირებაც“. After the hero's own text and figures: a slide for each of these
+ * directions with its row's works (the rows' cards — STATUS: DEMO, invented, see WORK_ROWS_DEMO), his TOP 10 (the first
+ * building of each sector, in his order) and the partners over the photo of one of his buildings. Nothing on them is
+ * written for them: names, places, sectors and photos are the sections' own. A slide whose list is empty is not shown.
+ */
+// and supervision and service too (owner, 13.12.2026: „ოკ“ to them): every direction of work, in the menu's order
+export const HERO_SLIDE_ROWS: readonly WorkRowKey[] = ['design', 'manufacturing', 'installation', 'supervision', 'service'];
+
+/** How many pictures a slide shows. */
+export const HERO_SLIDE_PANELS = 5;
+
+export const HERO_SLIDES_COPY = {
+  slide: bi('სლაიდი', 'Slide'),
+  home: bi('მთავარი', 'Home'),
+  photo: bi('ფოტოზე', 'Pictured'),
+  more: bi('ყველა პარტნიორი', 'All partners'),
+  works: (count: number) => bi(`${count} ნამუშევარი`, `${count} ${count === 1 ? 'work' : 'works'}`)
+};
+
+export const HERO_PARTNERS_BACKDROP: TopObject | undefined = TOP_OBJECTS.find((top) => top.name.en === 'Kutaisi International Airport');
+
 /* ---------------------------------------------------------------- gallery */
 
 export const GALLERY_COPY = {

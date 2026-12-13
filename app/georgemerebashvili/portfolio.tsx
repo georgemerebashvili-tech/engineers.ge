@@ -25,6 +25,7 @@ import {ContactLinks} from './contact-links';
 import {ExpertiseRows} from './expertise-rows';
 import {notoSansGeorgian} from './font';
 import {Gallery} from './gallery';
+import {HeroSlides} from './hero-slides';
 import {smoothBehavior} from './motion';
 import styles from './portfolio.module.css';
 import {Partners} from './partners';
@@ -45,6 +46,8 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
   const [year, setYear] = useState(DEFAULT_YEAR);
   // the first year of his uploaded work: the hero's growth line and the strip's professional path count from it
   const professionStart = professionSince();
+  // the hero's slide: 0 is its own text and figures (hero-slides.tsx)
+  const [heroSlide, setHeroSlide] = useState(0);
   const [modal, setModal] = useState<OpenModal | null>(null);
   const {toggleTheme} = useTheme();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -238,7 +241,7 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
               sizes="(max-width: 700px) 100vw, 42vw"
             />
           </div>
-          <div className={styles.heroCopy}>
+          <div className={styles.heroCopy} data-slide={heroSlide}>
             {/* owner, 13.12.2026: „ზემოთ გაანაწილე სტატისტიკა და კომპანიები ქვემოთ ჩამოწიე და მთელ სიგანეზე გაშალე
                 სიმეტრიულად“ — the text, the figures beside it, the companies across the whole width under both; on the
                 wide hero the logos stand in a column by the photo, the text centred over the figures (the CSS's 1440px
@@ -284,7 +287,10 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
                             style={{'--chars': (company.wordmark ?? company.name).length} as CSSProperties}
                             aria-hidden="true"
                           >
-                            {company.wordmark ?? company.name}
+                            {/* a letter a span: in the wide hero's rail the letters spread over the logo's whole width */}
+                            {Array.from(company.wordmark ?? company.name, (letter, index) => (
+                              <span key={index}>{letter}</span>
+                            ))}
                           </span>
                         )}
                       </div>
@@ -314,6 +320,7 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
                 })}
               </div>
             </div>
+            <HeroSlides lang={lang} slide={heroSlide} onSlide={setHeroSlide} onOpenModal={openModal} />
           </div>
         </section>
 
