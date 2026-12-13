@@ -2,10 +2,10 @@
 
 import clsx from 'clsx';
 import Image from 'next/image';
-import {useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
-import {DISCIPLINE_LABELS, EXPERTISE_COPY, WORK_ROWS, pick, type Discipline, type Lang, type WorkCard} from './content';
+import {useEffect, useRef, useState, type CSSProperties} from 'react';
+import {DISCIPLINES, EXPERTISE_COPY, STATS_COPY, WORK_FACTS, WORK_ROWS, pick, workName, type Discipline, type Lang, type WorkCard} from './content';
 import {Chevron} from './chevron';
-import type {OpenModalHandler} from './detail-modal';
+import type {ModalContent, OpenModalHandler} from './detail-modal';
 import styles from './portfolio.module.css';
 
 /** Cards drawn on each side of the centre card when a row has enough of them (five on the stage). */
@@ -18,32 +18,33 @@ const WHEEL_SWIPE = 60;
 /** Wheel events stop this long (ms) before the next trackpad swipe counts: the momentum of one swipe is not a second. */
 const WHEEL_GESTURE_GAP = 200;
 
-const DISCIPLINE_ICONS: Record<Discipline, ReactNode> = {
-  // a fan: what the mechanical works (ventilation, heating, cooling) are built around
-  mechanical: (
-    <>
-      <circle cx="12" cy="12" r="2" />
-      <path d="M12 10c0-3 1-6 4-6 2 0 2 3 0 4.5L12 10ZM14 12c3 0 6 1 6 4 0 2-3 2-4.5 0L14 12ZM12 14c0 3-1 6-4 6-2 0-2-3 0-4.5L12 14ZM10 12c-3 0-6-1-6-4 0-2 3-2 4.5 0L10 12Z" />
-    </>
-  ),
-  electrical: <path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z" />
-};
+/** A work's dialog: its photo, and beside it what it is, where, how large and what was done (owner, 13.12.2026). */
+function workDialog(card: WorkCard, row: string): ModalContent {
+  const facts: Array<NonNullable<ModalContent['facts']>[number]> = [{label: WORK_FACTS.object, value: card.object}];
+  if (card.place) facts.push({label: WORK_FACTS.place, value: card.place});
+  if (card.area !== undefined) facts.push({label: WORK_FACTS.area, value: STATS_COPY.area(card.area)});
+  if (card.disciplines.length > 0) {
+    const scope = (lang: Lang) =>
+      card.disciplines.map((discipline) => `${DISCIPLINES[discipline].code} — ${DISCIPLINES[discipline].title[lang]}`).join('\n');
+    facts.push({label: WORK_FACTS.scope, value: {ka: scope('ka'), en: scope('en')}});
+  }
+  return {
+    kicker: `${card.year} · ${row}`,
+    title: workName(card),
+    text: card.text,
+    images: [card.image],
+    facts,
+    credit: card.image.credit
+  };
+}
 
 function Disciplines({disciplines, lang}: {disciplines: readonly Discipline[]; lang: Lang}) {
   if (disciplines.length === 0) return null;
   return (
     <span className={styles.workDisciplines}>
       {disciplines.map((discipline) => (
-        <span
-          key={discipline}
-          className={styles.workDiscipline}
-          role="img"
-          aria-label={pick(DISCIPLINE_LABELS[discipline], lang)}
-          title={pick(DISCIPLINE_LABELS[discipline], lang)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            {DISCIPLINE_ICONS[discipline]}
-          </svg>
+        <span key={discipline} className={styles.workDiscipline} title={pick(DISCIPLINES[discipline].title, lang)}>
+          {DISCIPLINES[discipline].code}
         </span>
       ))}
     </span>
@@ -128,7 +129,9 @@ function WorkRow({
   return (
     <section className={clsx(styles.expertiseSection, styles.expertiseRow)} aria-label={title}>
       <div className={styles.directionContext}>
-        {String(row + 1).padStart(2, '0')} / {String(rowCount).padStart(2, '0')} · {title}
+        {String(row + 1).padStart(2, '0')} / {String(rowCount).padStart(2, '0')} · {title}{' '}
+        {/* owner, 13.12.2026: „აქ დააწერე, რამდენი აქტივობაა“ */}
+        <span className={styles.rowCount}>{pick(EXPERTISE_COPY.activities(count), lang)}</span>
       </div>
       <div className={styles.expertiseCarousel}>
         <button type="button" className={styles.expertiseNav} aria-label={pick(EXPERTISE_COPY.prevSlide, lang)} onClick={() => step(-1)}>
@@ -193,18 +196,9 @@ function WorkRow({
                     step(offset);
                     return;
                   }
-                  onOpenModal(
-                    {
-                      kicker: `${card.year} · ${title}`,
-                      title: card.title,
-                      text: {
-                        ka: `${card.text.ka} ფოტო: ${card.image.credit}.`,
-                        en: `${card.text.en} Photo: ${card.image.credit}.`
-                      },
-                      images: [card.image]
-                    },
-                    event.currentTarget
-                  );
+                  // the dialog browses the whole row, starting at this work
+                  const gallery = cards.map((work) => workDialog(work, title));
+                  onOpenModal(gallery[wrap(place)], event.currentTarget, gallery);
                 }}
               >
                 <span className={styles.workPhoto}>
@@ -219,7 +213,7 @@ function WorkRow({
                 </span>
                 <Disciplines disciplines={card.disciplines} lang={lang} />
                 <span className={styles.workFooter}>
-                  <strong>{pick(card.title, lang)}</strong>
+                  <strong>{pick(workName(card), lang)}</strong>
                   <span className={styles.workYear}>{card.year}</span>
                 </span>
               </button>

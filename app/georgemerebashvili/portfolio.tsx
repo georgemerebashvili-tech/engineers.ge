@@ -23,11 +23,13 @@ import {
   type Lang
 } from './content';
 import {DetailModal, type ModalContent, type OpenModal, type OpenModalHandler} from './detail-modal';
+import {CareerStats} from './career-stats';
 import {ExpertiseRows} from './expertise-rows';
 import {notoSansGeorgian} from './font';
 import {Gallery} from './gallery';
 import {smoothBehavior} from './motion';
 import styles from './portfolio.module.css';
+import {Recommendations} from './recommendations';
 import {StoryCard} from './story-card';
 import {YearStrip} from './year-strip';
 
@@ -46,8 +48,8 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
   const headerRef = useRef<HTMLElement>(null);
   const timelineUpperRef = useRef<HTMLDivElement>(null);
 
-  const openModal = useCallback<OpenModalHandler>((content: ModalContent, trigger: HTMLElement) => {
-    setModal({content, trigger});
+  const openModal = useCallback<OpenModalHandler>((content: ModalContent, trigger: HTMLElement, gallery?: readonly ModalContent[]) => {
+    setModal({content, trigger, gallery});
   }, []);
   const closeModal = useCallback(() => setModal(null), []);
 
@@ -202,16 +204,24 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
                 {COMPANIES.map((company) => (
                   <div
                     key={company.name}
-                    className={clsx(styles.companyCard, company.selected && styles.selected)}
+                    className={styles.companyCard}
+                    title={company.note && pick(company.note, lang)}
                   >
                     <div className={styles.companyThumb}>
-                      <Image
-                        src={company.image.src}
-                        width={company.image.width}
-                        height={company.image.height}
-                        alt={pick(company.alt, lang)}
-                        unoptimized
-                      />
+                      {company.logo ? (
+                        <Image
+                          src={company.logo.image.src}
+                          width={company.logo.image.width}
+                          height={company.logo.image.height}
+                          alt={pick(company.logo.alt, lang)}
+                          unoptimized
+                        />
+                      ) : (
+                        // no logo file yet: the name, set as a wordmark (it is not repeated to a screen reader)
+                        <span className={styles.companyWordmark} aria-hidden="true">
+                          {company.name}
+                        </span>
+                      )}
                     </div>
                     <span className={styles.companyMonogram}>{company.monogram}</span>
                     <strong>{company.name}</strong>
@@ -219,6 +229,7 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
                 ))}
               </div>
             </div>
+            <CareerStats lang={lang} />
           </div>
         </section>
 
@@ -231,7 +242,6 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
               </span>
               <h2>{pick(TIMELINE_COPY.title, lang)}</h2>
               <div className={styles.orangeLine} />
-              <p>{pick(TIMELINE_COPY.lead, lang)}</p>
             </div>
             <YearStrip year={year} lang={lang} onChange={setYear} />
           </div>
@@ -240,6 +250,8 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
           <p className={styles.timelineHelp}>{pick(TIMELINE_COPY.help, lang)}</p>
           <ExpertiseRows lang={lang} onOpenModal={openModal} />
         </section>
+
+        <Recommendations lang={lang} />
 
         <section className={styles.sazeo} id="sazeo">
           <div className={styles.sazeoLogo}>
@@ -293,7 +305,9 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
 
       <footer>{pick(FOOTER, lang)}</footer>
 
-      {modal && <DetailModal content={modal.content} trigger={modal.trigger} lang={lang} onClose={closeModal} />}
+      {modal && (
+        <DetailModal content={modal.content} trigger={modal.trigger} gallery={modal.gallery} lang={lang} onClose={closeModal} />
+      )}
     </div>
   );
 }

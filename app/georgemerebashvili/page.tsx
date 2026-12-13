@@ -5,7 +5,8 @@ import type {Lang} from './content';
 import {Portfolio} from './portfolio';
 
 const TITLE = 'გიორგი მერებაშვილი | პორტფოლიო';
-const DESCRIPTION = 'გიორგი მერებაშვილი — ინჟინერი, მეწარმე და Sazeo-ს დამფუძნებელი';
+// as the hero says it: no accent on Sazeo (owner, 13.12.2026)
+const DESCRIPTION = 'გიორგი მერებაშვილი — ინჟინერი და მეწარმე';
 const PORTRAIT = {
   url: '/georgemerebashvili/portrait.jpg',
   width: 900,

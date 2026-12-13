@@ -1,11 +1,14 @@
+import {execFileSync} from 'node:child_process';
 import {expect, test, type Locator, type Page} from '@playwright/test';
+import {GALLERY_ITEMS, RECOMMENDATIONS, WORK_ROWS} from '../../app/georgemerebashvili/content';
 
 /**
  * /georgemerebashvili — the owner's portfolio page (ported from his ChatGPT design), and the
  * storyabout.me badge on the home page that opens it.
  *
  * The page shows no placeholder (owner's word, 27.11.2026): only years with real content are on the
- * strip, the empty gallery and awards sections are not rendered, and the logos replace the demo photos.
+ * strip, the empty awards section is not rendered, and the logos replace the demo photos. The gallery and the
+ * recommendations hold demo content that only the dev server draws (see "demo content" at the end).
  *
  * Note: a fresh browser context also shows the site's cookie banner, which is itself a
  * role="dialog" (components/cookie-consent.tsx) that sits AFTER the page in DOM and tab order. So
@@ -262,8 +265,8 @@ test.describe('portfolio page', () => {
   });
 
   test('no dialog the page can open carries placeholder text, in Georgian or English', async ({page}) => {
-    // 4 focus areas + 6 rows' centre cards, opened and closed in both languages
-    test.setTimeout(120_000);
+    // 4 focus areas + 6 rows' centre cards + the gallery's stories, opened and closed in both languages
+    test.setTimeout(180_000);
     await openPortfolio(page);
     await expect(page.getByTestId('story-title')).toBeVisible();
     const card = page.locator('#storyCard');
@@ -296,23 +299,42 @@ test.describe('portfolio page', () => {
       const rows = await centres.count();
       expect(rows, `expertise rows in ${language}`).toBeGreaterThan(0);
       for (let index = 0; index < rows; index++) await scan(centres.nth(index));
+      // every gallery story (a story card carries a title; the strip's arrows do not)
+      const stories = page.locator('#gallery button[title]');
+      expect(await stories.count(), `gallery stories in ${language}`).toBe(GALLERY_ITEMS.length);
+      for (let index = 0; index < GALLERY_ITEMS.length; index++) await scan(stories.nth(index));
     }
   });
 
-  test('gallery and awards have no section and no nav link while they hold nothing', async ({page}) => {
+  test('awards have no section and no nav link while empty; the menu follows the page, every link has a target', async ({page}) => {
     await openPortfolio(page);
-    await expect(page.locator('#gallery')).toHaveCount(0);
     await expect(page.locator('#awards')).toHaveCount(0);
+    await expect(page.locator('a[href="#awards"]')).toHaveCount(0);
     const nav = page.getByRole('navigation', {name: 'მთავარი მენიუ'});
-    await expect(nav.getByRole('link')).toHaveText(['მთავარი', 'თაიმლაინი', 'მიმართულებები', 'Sazeo', 'კონტაქტი']);
-    await expect(page.locator('a[href="#gallery"], a[href="#awards"]')).toHaveCount(0);
+    await expect(nav.getByRole('link')).toHaveText([
+      'მთავარი',
+      'თაიმლაინი',
+      'მიმართულებები',
+      'რეკომენდაციები',
+      'Sazeo',
+      'გალერეა',
+      'კონტაქტი'
+    ]);
+    // each link's target exists, and the targets come down the page in the menu's order
+    const inOrder = await nav.evaluate((element) => {
+      const targets = Array.from(element.querySelectorAll('a')).map((link) => document.querySelector(link.getAttribute('href')!));
+      return targets.every(Boolean) && targets.every((target, index) => index === 0 || !!(targets[index - 1]!.compareDocumentPosition(target!) & Node.DOCUMENT_POSITION_FOLLOWING));
+    });
+    expect(inOrder).toBe(true);
 
     await page.getByRole('button', {name: 'EN', exact: true}).click();
     await expect(page.getByRole('navigation', {name: 'Main menu'}).getByRole('link')).toHaveText([
       'Home',
       'Timeline',
       'Expertise',
+      'Recommendations',
       'Sazeo',
+      'Gallery',
       'Contact'
     ]);
   });
@@ -327,8 +349,16 @@ test.describe('portfolio page', () => {
   test('every company logo loads and has an alt text', async ({page}) => {
     await openPortfolio(page);
     const logos = page.getByRole('group', {name: 'კომპანიები'}).locator('img');
-    await expect(logos).toHaveCount(3);
-    for (let index = 0; index < 3; index++) {
+    // five companies; Stepup has no logo file yet and shows its name instead
+    await expect(page.getByRole('group', {name: 'კომპანიები'}).locator('strong')).toHaveText([
+      'KAYA',
+      'Sazeo',
+      'KAYA Engineering',
+      'Stepup',
+      'engineers.ge'
+    ]);
+    await expect(logos).toHaveCount(4);
+    for (let index = 0; index < 4; index++) {
       const logo = logos.nth(index);
       await logo.scrollIntoViewIfNeeded();
       await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
@@ -341,7 +371,8 @@ test.describe('portfolio page', () => {
     expect(await logos.evaluateAll((images) => images.map((img) => (img as HTMLImageElement).src))).toEqual([
       expect.stringContaining('/georgemerebashvili/logos/kaya.webp'),
       expect.stringContaining('/georgemerebashvili/logos/sazeo.webp'),
-      expect.stringContaining('/georgemerebashvili/logos/kaya.webp')
+      expect.stringContaining('/georgemerebashvili/logos/kaya.webp'),
+      expect.stringContaining('/georgemerebashvili/logos/engineers.svg')
     ]);
   });
 
@@ -390,7 +421,7 @@ test.describe('portfolio page', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('heading', {name: 'ბიზნეს-ცენტრი, თბილისი'})).toBeVisible();
     // a work card's dialog shows its photo, its year and row, and the photo's author and licence
-    await expect(dialog.locator('img')).toHaveCount(1);
+    await expect(dialog.getByRole('img', {name: 'ბიზნეს-ცენტრი, თბილისი'})).toHaveCount(1);
     await expect(dialog).toContainText('2019 · პროექტირება');
     await expect(dialog).toContainText('Wikimedia Commons');
     expect(await dialog.innerText()).not.toMatch(PLACEHOLDERS);
@@ -402,19 +433,22 @@ test.describe('portfolio page', () => {
       )
     ).toBe(false);
 
-    // focus moves into the dialog and neither Tab nor Shift+Tab can leave it: its only control is
-    // the close button, so every press must land on it (without the trap, Tab goes on to the
-    // cookie banner and Shift+Tab back into the page)
+    // focus moves into the dialog and neither Tab nor Shift+Tab can leave it: from the dialog, Shift+Tab lands on
+    // its last control and Tab from there wraps to its first (without the trap, Tab goes on to the cookie banner
+    // and Shift+Tab back into the page)
     const close = dialog.getByRole('button', {name: 'დახურვა'});
+    const next = dialog.getByRole('button', {name: 'შემდეგი ფოტო'});
     await expect(dialog).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(close).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(close).toBeFocused();
+    await expect(next).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(close).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(close).toBeFocused();
+    await expect(next).toBeFocused();
+    for (let press = 0; press < 9; press++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate((box) => box.contains(document.activeElement))).toBe(true);
+    }
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
@@ -498,8 +532,8 @@ test.describe('portfolio page on a phone', () => {
   test('the company logos fit their cards', async ({page}) => {
     await openPortfolio(page);
     const logos = page.getByRole('group', {name: 'კომპანიები'}).locator('img');
-    await expect(logos).toHaveCount(3);
-    for (let index = 0; index < 3; index++) {
+    await expect(logos).toHaveCount(4);
+    for (let index = 0; index < 4; index++) {
       const logo = logos.nth(index);
       await logo.scrollIntoViewIfNeeded();
       await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
@@ -706,7 +740,7 @@ test.describe('the small portrait in the pinned row', () => {
         loaded: img.complete && img.naturalWidth > 0,
         width: box.width,
         textClear: text.left - box.right,
-        subtitleClear: title.querySelector('p')!.getBoundingClientRect().top - box.bottom,
+        subtitle: title.querySelector('p'),
         stripClear: upper.lastElementChild!.getBoundingClientRect().left - text.right,
         height: upper.getBoundingClientRect().height
       };
@@ -724,10 +758,11 @@ test.describe('the small portrait in the pinned row', () => {
     const pinned = await portraitState(page);
     expect(pinned.pinned).toBe(true);
     expect(pinned.loaded).toBe(true);
-    expect(pinned.width).toBe(56);
-    // the title moves over for it, the subtitle stays below it, and the title still ends before the year strip
+    // „წაშალე [the subtitle] და სურათი ოდნავ გაადიდე“
+    expect(pinned.width).toBe(64);
+    expect(pinned.subtitle).toBeNull();
+    // the title moves over for it and still ends before the year strip
     expect(pinned.textClear).toBeGreaterThanOrEqual(8);
-    expect(pinned.subtitleClear).toBeGreaterThanOrEqual(0);
     expect(pinned.stripClear).toBeGreaterThanOrEqual(16);
     // only transforms and opacity change: nothing under the row moves when it pins
     expect(pinned.height).toBe(top.height);
@@ -757,11 +792,12 @@ test.describe('the sixth row', () => {
     await expect(rows).toHaveCount(6);
     await expect(rows.first().locator('div').first()).toHaveText(/^01 \/ 06 · /);
     const misc = rows.nth(5);
-    await expect(misc.locator('div').first()).toHaveText('06 / 06 · სხვადასხვა');
+    // and, owner: „აქ დააწერე, რამდენი აქტივობაა“
+    await expect(misc.locator('div').first()).toHaveText('06 / 06 · სხვადასხვა 5 აქტივობა');
     await expect(misc.getByTestId('expertise-centre-card')).toContainText('საინჟინრო გამოფენა');
 
     await page.getByRole('button', {name: 'EN', exact: true}).click();
-    await expect(misc.locator('div').first()).toHaveText('06 / 06 · Miscellaneous');
+    await expect(misc.locator('div').first()).toHaveText('06 / 06 · Miscellaneous 5 activities');
   });
 });
 
@@ -809,15 +845,16 @@ test.describe('the work cards', () => {
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     await expect(card.locator('strong')).toHaveText('ბიზნეს-ცენტრი, თბილისი');
     await expect(card).toContainText('2019');
-    await expect(card.getByRole('img', {name: 'მექანიკა'})).toBeVisible();
-    await expect(card.getByRole('img', {name: 'ელექტროობა'})).toBeVisible();
+    // owner: „ჯობია იკონს ტექსტი იყოს HVACR და LV“
+    await expect(card.getByText('HVACR', {exact: true})).toBeVisible();
+    await expect(card.getByText('LV', {exact: true})).toBeVisible();
 
     const layout = await card.evaluate((element) => {
       const box = element.getBoundingClientRect();
       const stage = element.closest('[role="group"]')!.getBoundingClientRect();
       const photoBox = element.querySelector('img')!.getBoundingClientRect();
       const name = element.querySelector('strong')!.getBoundingClientRect();
-      const icons = element.querySelector('[role="img"]')!.parentElement!.getBoundingClientRect();
+      const icons = element.querySelector('[title]')!.parentElement!.getBoundingClientRect();
       return {
         photoOnTop: photoBox.top - box.top <= 2 && photoBox.width >= box.width - 4,
         nameUnderPhoto: name.top >= photoBox.bottom - 0.5 && name.bottom <= box.bottom + 0.5,
@@ -827,9 +864,10 @@ test.describe('the work cards', () => {
       };
     });
     expect(layout).toEqual({photoOnTop: true, nameUnderPhoto: true, cardInsideStage: true, iconsTopRight: true});
-    // a work with mechanical works only shows one icon
+    // a work with mechanical works only shows one badge
     const hotel = page.locator('section[aria-label="პროექტირება"]').getByRole('button', {name: /სასტუმრო, ბათუმი/}).first();
-    await expect(hotel.getByRole('img')).toHaveCount(1);
+    await expect(hotel.getByText('HVACR', {exact: true})).toHaveCount(1);
+    await expect(hotel.getByText('LV', {exact: true})).toHaveCount(0);
   });
 
   test('a clicked side card glides into the centre; the row does not jump', async ({page}) => {
@@ -925,6 +963,278 @@ test.describe('the work cards', () => {
   });
 });
 
+/** Owner, 13.12.2026: a big dialog, the photo filling it, the annotation on its right, the row browsable inside it. */
+test.describe('the work viewer', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  test('fills the screen, the photo covers its side, the annotation says what, where and how large', async ({page}) => {
+    await openPortfolio(page);
+    const row = page.locator('section[aria-label="პროექტირება"]');
+    await row.scrollIntoViewIfNeeded();
+    await row.getByTestId('expertise-centre-card').click();
+    const dialog = portfolioDialog(page);
+    await expect(dialog).toBeVisible();
+    const layout = await dialog.evaluate((box) => {
+      const outer = box.getBoundingClientRect();
+      const photo = box.querySelector('img')!;
+      const frame = photo.parentElement!.getBoundingClientRect();
+      const image = photo.getBoundingClientRect();
+      const facts = box.querySelector('dl')!.getBoundingClientRect();
+      return {
+        width: outer.width,
+        margin: outer.top,
+        // „მიუხედავად დიდი ან პატარა სურათისა … stretch“: the 500px photo fills its frame, edge to edge
+        photoFillsFrame:
+          Math.abs(image.width - frame.width) <= 1 && Math.abs(image.height - frame.height) <= 1 && frame.width > 600,
+        fit: getComputedStyle(photo).objectFit,
+        annotationRightOfPhoto: facts.left >= frame.right
+      };
+    });
+    expect(layout.width).toBe(1280);
+    expect(layout.margin).toBe(32);
+    expect(layout).toMatchObject({photoFillsFrame: true, fit: 'cover', annotationRightOfPhoto: true});
+    const facts = dialog.locator('dl');
+    await expect(facts).toContainText('ობიექტიბიზნეს-ცენტრი');
+    await expect(facts).toContainText('მდებარეობათბილისი');
+    await expect(facts).toContainText('ფართი12 400 მ²');
+    await expect(facts).toContainText('HVACR');
+    await expect(facts).toContainText('LV');
+  });
+
+  test('browses the whole row without closing, and Escape still returns to the card', async ({page}) => {
+    await openPortfolio(page);
+    const row = page.locator('section[aria-label="პროექტირება"]');
+    const card = row.getByTestId('expertise-centre-card');
+    await row.scrollIntoViewIfNeeded();
+    await card.click();
+    const dialog = portfolioDialog(page);
+    const title = dialog.locator('h2');
+    await expect(title).toHaveText('ბიზნეს-ცენტრი, თბილისი');
+    // the strip holds the row's five works, the open one marked
+    const thumbs = dialog.locator('button[aria-label*=" / 5"]');
+    await expect(thumbs).toHaveCount(5);
+    await expect(dialog.locator('button[aria-current="true"]')).toHaveAttribute('aria-label', 'ბიზნეს-ცენტრი, თბილისი · 1 / 5');
+
+    await page.keyboard.press('ArrowRight');
+    await expect(title).toHaveText('სასტუმრო, ბათუმი');
+    await expect(dialog.getByRole('img', {name: 'სასტუმრო, ბათუმი'})).toHaveCount(1);
+    await dialog.getByRole('button', {name: 'წინა ფოტო'}).click();
+    await dialog.getByRole('button', {name: 'წინა ფოტო'}).click();
+    // round the end: before the first comes the last
+    await expect(title).toHaveText('სკოლა, ქუთაისი');
+    await thumbs.nth(2).click();
+    await expect(title).toHaveText('საწარმოო შენობა, რუსთავი');
+    await expect(dialog).toContainText('ფართი6 200 მ²');
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(card).toBeFocused();
+  });
+});
+
+/**
+ * Owner, 13.12.2026: the career in numbers — first behind an icon in the menu („იმ იკონში ჩავსვათ რეალური
+ * მონაცემები … შეჯამებული მონაცემებიდან“), then „სტატისტიკა ხომ არ გამოვიტანოთ … ქვედა ზოლში ეგ ციფრები, ზემოთ
+ * კომპანიები … კუბიკებით … alignment left“, „ქარდები თანაბარი ზომის რომ იყოს“ and „8-ის ჯერადი … რომ 8-ზე იყოფოდეს“.
+ * The expected figures are added up here from the works data with code of this file's own, so a figure typed in by
+ * hand, or a wrong sum, does not pass.
+ */
+test.describe('the career in numbers under the company cards', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  const expected = () => {
+    let areaDesign = 0;
+    let areaInstallation = 0;
+    let areaSupervision = 0;
+    let firstEngineering = Infinity;
+    let firstManufacturing = Infinity;
+    const buildings = new Set<string>();
+    for (const row of WORK_ROWS) {
+      for (const card of row.cards) {
+        if (row.key === 'manufacturing') firstManufacturing = Math.min(firstManufacturing, card.year);
+        if (row.key === 'manufacturing' || row.key === 'misc') continue;
+        buildings.add(`${card.object.ka}, ${card.place?.ka}`);
+        firstEngineering = Math.min(firstEngineering, card.year);
+        if (row.key === 'design') areaDesign += card.area ?? 0;
+        if (row.key === 'installation') areaInstallation += card.area ?? 0;
+        if (row.key === 'supervision') areaSupervision += card.area ?? 0;
+      }
+    }
+    const m2 = (value: number) => `${value.toLocaleString('en-US').split(',').join(' ')} მ²`;
+    const year = new Date().getFullYear();
+    return [
+      `${buildings.size}ობიექტი`,
+      `${m2(areaDesign)}პროექტირება`,
+      `${m2(areaInstallation)}მონტაჟი`,
+      `${m2(areaSupervision)}ზედამხედველობა`,
+      `${year - firstEngineering} წელიინჟინერიაში`,
+      `${year - firstManufacturing} წელიწარმოებაში`
+    ];
+  };
+
+  /** Where the tiles and the company cards are, once the tiles' rise-in is over. */
+  const tileLayout = async (page: Page) => {
+    await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+    return page.evaluate(() => {
+      const round = (value: number) => Math.round(value * 100) / 100;
+      const list = document.querySelector('[data-testid="hero-stats"]')!;
+      const tiles = Array.from(list.querySelectorAll('li')).map((tile) => tile.getBoundingClientRect());
+      const cards = Array.from(document.querySelectorAll('#home [role="group"] > div:last-child > div')).map((card) => card.getBoundingClientRect());
+      const hero = document.querySelector('#home')!.getBoundingClientRect();
+      return {
+        tileWidths: [...new Set(tiles.map((tile) => round(tile.width)))],
+        tileHeights: [...new Set(tiles.map((tile) => round(tile.height)))],
+        cardWidths: [...new Set(cards.map((card) => round(card.width)))],
+        cardHeights: [...new Set(cards.map((card) => round(card.height)))],
+        tileLefts: tiles.map((tile) => round(tile.left)),
+        cardLefts: cards.map((card) => round(card.left)),
+        gaps: [...new Set(tiles.slice(1).map((tile, index) => round(tile.left - tiles[index].right)))],
+        belowCards: round(tiles[0].top - cards[0].bottom),
+        // „alignment left“: the row starts where the hero's name does
+        nameLeft: round(document.querySelector('#home h1')!.getBoundingClientRect().left),
+        inHero: tiles.every((tile) => tile.bottom <= hero.bottom),
+        cut: Array.from(list.querySelectorAll('li > strong, li > span')).filter(
+          (text) => text.scrollWidth > text.clientWidth + 1 || text.getBoundingClientRect().right > text.parentElement!.getBoundingClientRect().right + 0.5
+        ).length,
+        scrolls: list.scrollWidth > list.clientWidth
+      };
+    });
+  };
+
+  test('six tiles under the cards add up the works; the menu has no icon any more', async ({page}) => {
+    await openPortfolio(page);
+    const tiles = page.getByRole('list', {name: 'მოკლედ ციფრებში'}).locator('li');
+    await expect(tiles).toHaveText(expected());
+    await expect(tiles.locator('svg')).toHaveCount(6);
+    const works = WORK_ROWS.reduce((sum, row) => sum + row.cards.length, 0);
+    await expect(page.getByTestId('hero-stats')).toHaveAttribute('title', `დათვლილია ამ გვერდზე ჩატვირთული ${works} სამუშაოდან`);
+    await expect(page.getByRole('navigation', {name: 'მთავარი მენიუ'}).getByRole('button')).toHaveCount(0);
+  });
+
+  for (const [width, height, tile] of [
+    [1512, 744, 136],
+    [1440, 900, 128],
+    [1280, 720, 112]
+  ] as const) {
+    test(`${width}x${height}: tiles and company cards are one size, ${tile}px, on the same columns from the left`, async ({page}) => {
+      await page.setViewportSize({width, height});
+      await openPortfolio(page);
+      const layout = await tileLayout(page);
+      expect(layout.tileWidths).toEqual([tile]);
+      expect(layout.cardWidths).toEqual([tile]);
+      // every size and gap a multiple of 8
+      expect(layout.tileHeights).toEqual([40]);
+      expect(layout.cardHeights).toEqual([88]);
+      expect(layout.gaps).toEqual([8]);
+      expect(layout.belowCards).toBe(8);
+      // the five cards stand on the first five tiles' columns, the row starts at the copy's left edge
+      expect(layout.cardLefts).toEqual(layout.tileLefts.slice(0, 5));
+      expect(layout.tileLefts[0]).toBe(layout.nameLeft);
+      expect(layout).toMatchObject({inHero: true, cut: 0, scrolls: false});
+    });
+  }
+
+  test('follows the page language', async ({page}) => {
+    await openPortfolio(page);
+    await page.getByRole('button', {name: 'EN', exact: true}).click();
+    const tiles = page.getByRole('list', {name: 'In numbers'}).locator('li');
+    await expect(tiles.first()).toHaveText(/^\d+projects$/);
+    await expect(tiles.nth(1)).toHaveText(/^[\d,]+ m²designed$/);
+  });
+
+  test('on a narrow laptop the row scrolls sideways and its last tile scrolls clear of the fade', async ({page}) => {
+    await page.setViewportSize({width: 1100, height: 700});
+    await openPortfolio(page);
+    const layout = await tileLayout(page);
+    expect(layout).toMatchObject({scrolls: true, cut: 0, inHero: true});
+    const end = await page.getByTestId('hero-stats').evaluate((list) => {
+      list.scrollLeft = list.scrollWidth;
+      const tiles = list.querySelectorAll('li');
+      return list.getBoundingClientRect().right - tiles[tiles.length - 1].getBoundingClientRect().right;
+    });
+    expect(end).toBeGreaterThanOrEqual(48);
+  });
+});
+
+test.describe('the career in numbers on a phone', () => {
+  test.use({viewport: {width: 390, height: 844}});
+
+  test('the tiles go two by two, all inside the screen', async ({page}) => {
+    await openPortfolio(page);
+    const tiles = await page.getByTestId('hero-stats').evaluate((list) =>
+      Array.from(list.querySelectorAll('li')).map((tile) => tile.getBoundingClientRect())
+    );
+    expect(tiles).toHaveLength(6);
+    expect(new Set(tiles.map((tile) => Math.round(tile.left))).size).toBe(2);
+    expect(new Set(tiles.map((tile) => Math.round(tile.width))).size).toBe(1);
+    expect(tiles.every((tile) => tile.left >= 0 && tile.right <= 390)).toBe(true);
+  });
+});
+
+/** Owner, 13.12.2026: „ფოტოგალერეა … სადაც დავწერთ წელი, სად ვართ და რას ვაკეთებთ“, then „ფოტოგალერეა … დაამატე“. */
+test.describe('the photo gallery', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  test('a card says the year, the place and what was done; the viewer browses every story', async ({page}) => {
+    await openPortfolio(page);
+    const section = page.locator('#gallery');
+    await expect(section.getByRole('heading', {level: 2})).toHaveText('ფოტოგალერეა');
+    const cards = section.locator('button[aria-label^="გახსენით ფოტო"]');
+    const count = GALLERY_ITEMS.length;
+    await expect(cards).toHaveCount(count);
+    const [first, last] = [GALLERY_ITEMS[0], GALLERY_ITEMS[count - 1]];
+    await expect(cards.first()).toHaveText(`${first.year} · ${first.place.ka}${first.title.ka}`);
+
+    await cards.first().scrollIntoViewIfNeeded();
+    await cards.first().click();
+    const dialog = portfolioDialog(page);
+    await expect(dialog.locator('h2')).toHaveText(first.title.ka);
+    await expect(dialog.getByRole('img', {name: first.title.ka})).toHaveCount(1);
+    await expect(dialog.locator('dl')).toContainText(`წელი${first.year}`);
+    await expect(dialog.locator('dl')).toContainText(`მდებარეობა${first.place.ka}`);
+    await expect(dialog).toContainText(first.text.ka);
+    await expect(dialog.locator(`button[aria-label*=" / ${count}"]`)).toHaveCount(count);
+    // before the first story comes the last
+    await page.keyboard.press('ArrowLeft');
+    await expect(dialog.locator('h2')).toHaveText(last.title.ka);
+    await expect(dialog.locator('dl')).toContainText(`წელი${last.year}`);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(cards.first()).toBeFocused();
+  });
+});
+
+/** Owner, 13.12.2026: „აქ ჩაამატე რეკომენდატორები“ (under the works' last row, before Sazeo). */
+test.describe('recommendations', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  test('stand between the works and Sazeo, each quote signed', async ({page}) => {
+    await openPortfolio(page);
+    const ids = await page.evaluate(() => Array.from(document.querySelectorAll('main > section[id]')).map((section) => section.id));
+    expect(ids.slice(ids.indexOf('timeline'), ids.indexOf('timeline') + 3)).toEqual(['timeline', 'recommendations', 'sazeo']);
+
+    const quotes = page.locator('#recommendations figure');
+    await expect(quotes).toHaveCount(RECOMMENDATIONS.length);
+    for (const [index, item] of RECOMMENDATIONS.entries()) {
+      const quote = quotes.nth(index);
+      await expect(quote.locator('blockquote')).toHaveText(item.quote.ka);
+      await expect(quote.locator('figcaption strong')).toHaveText((item.name ?? item.role).ka);
+      await expect(quote.locator('figcaption span')).toContainText(item.organisation.ka);
+    }
+  });
+
+  test('the menu link lands on the heading, below the header', async ({page}) => {
+    await openPortfolio(page);
+    await page.getByRole('navigation', {name: 'მთავარი მენიუ'}).getByRole('link', {name: 'რეკომენდაციები'}).click();
+    const heading = page.locator('#recommendations h2');
+    await expect(heading).toBeInViewport();
+    await expect
+      .poll(() => heading.evaluate((element) => element.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom))
+      .toBeGreaterThanOrEqual(0);
+  });
+});
+
 test.describe('the work cards on a phone', () => {
   test.use({viewport: {width: 390, height: 844}});
 
@@ -975,5 +1285,32 @@ test.describe('home page badge', () => {
     const badge = page.locator(`a[href="${PAGE}"]`).first();
     await expect(badge).toBeAttached();
     await expect(badge).toContainText('storyabout.me');
+  });
+});
+
+/**
+ * The invented stories and recommendations show the owner a layout; they must never reach the site (owner,
+ * 27.11.2026: nothing invented on the page). Next.js fixes NODE_ENV per build, so content.ts is loaded here under
+ * both values. This covers the data switch (SHOW_DEMO), not a built bundle; the work cards' demo is not covered.
+ */
+test.describe('demo content', () => {
+  const load = (nodeEnv: 'production' | 'development') =>
+    JSON.parse(
+      execFileSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          "import {createJiti} from 'jiti'; const c = await createJiti(process.cwd() + '/').import('./app/georgemerebashvili/content.ts');" +
+            ' console.log(JSON.stringify({recommendations: c.RECOMMENDATIONS.length, gallery: c.GALLERY_ITEMS.length, nav: c.NAV_LINKS.map((link) => link.href)}));'
+        ],
+        {env: {...process.env, NODE_ENV: nodeEnv}}
+      ).toString()
+    );
+
+  test('a production build draws no invented story or recommendation, and links neither section', () => {
+    expect(load('production')).toEqual({recommendations: 0, gallery: 0, nav: ['#home', '#timeline', '#expertise', '#sazeo', '#contact']});
+    // the healthy control: the dev server draws both
+    expect(load('development')).toMatchObject({recommendations: RECOMMENDATIONS.length, gallery: GALLERY_ITEMS.length});
   });
 });

@@ -366,8 +366,6 @@
   height: 40px;
   font-size: 24px;
 }
-.root .modalGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 13px; margin-top: 20px; }
-.root .modalGrid img { width: 100%; height: 165px; object-fit: cover; border-radius: 9px; }
 :global(html.dark) .root {
   --ink: #ecf4ff;
   --muted: #b7c8dd;
@@ -514,7 +512,6 @@
   color: #fff;
   min-width: 0;
 }
-.root .companyCard.selected { border-color: #ff7a00; background: #ff7a0016; }
 .root .companyCard strong { font-size: clamp(11px,.96vw,15px); line-height: 1.25; overflow-wrap: anywhere; }
 .root .companyMonogram {
   display: grid;
@@ -949,6 +946,19 @@
 .root :global(#timeline) .expertiseRow .fullDirectionCard { height: 128px; }
 .root :global(#timeline) .expertiseRow .fullDirectionCard.centered { height: 150px; }
 .root :global(#timeline) .expertiseRow .directionContext { margin-bottom: 0; font-size: 12px; }
+/* owner, 13.12.2026: „აქ დააწერე, რამდენი აქტივობაა“ — a small count beside the row's name */
+.root .rowCount {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #ff71001f;
+  color: #b34f00;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: 1px;
+}
+:global(html.dark) .root .rowCount { background: #ff710033; color: #ffb27a; }
 .root :global(#timeline) .expertiseRow .expertiseDots { margin-top: 2px; }
 :global(html.dark) .root :global(#timeline) .expertiseRow { border-color: #3e5368; }
 @media (max-width: 700px) {
@@ -1110,17 +1120,21 @@
 .root .workFooter strong { min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .root .workYear { flex: none; font-size: 12px; font-weight: 800; color: var(--orange); }
 .root .workDisciplines { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+/* owner: „ჯობია იკონს ტექსტი იყოს HVACR და LV“ — short text badges instead of the fan and bolt icons */
 .root .workDiscipline {
   display: grid;
   place-items: center;
-  width: 24px;
   height: 24px;
-  border-radius: 50%;
+  padding: 0 8px;
+  border-radius: 12px;
   background: #fff;
   color: #102944;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  line-height: 1;
   box-shadow: 0 2px 8px #0b29443d;
 }
-.root .workDiscipline svg { width: 16px; height: 16px; fill: currentColor; }
 @media (max-width: 700px) {
   /* one card on the stage; its neighbours glide in from the sides. Off the stage they are hidden, so Tab does not
      land on a card nobody can see (visibility flips at the end of a glide out and at the start of a glide in). */
@@ -1136,6 +1150,7 @@
  * portrait appears at the left of „ჩემი გზა“ and the heading and its line make room for it. Only transforms and
  * opacity change: the row keeps its height, so nothing under it moves when it pins. On a phone the title is not
  * pinned (only the strip is), so the portrait never shows there.
+ * Then „წაშალე [the subtitle] და სურათი ოდნავ გაადიდე“: the subtitle is gone and the portrait is 64px (was 56).
  * The crop centres the face of portrait.webp (1148x1371): the picture is drawn twice the circle's width and
  * moved so that its face (53% across, 30% down) lands in the middle. */
 .root .timelineTitle { position: relative; }
@@ -1143,8 +1158,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
   border: 2px solid var(--orange);
   border-radius: 50%;
   overflow: hidden;
@@ -1159,10 +1174,243 @@
 .root .timelineTitle h2,
 .root .timelineTitle .orangeLine { transform-origin: left center; transition: transform .3s; }
 .root .timelineUpper[data-pinned] .pinnedPortrait { opacity: 1; transform: none; }
-.root .timelineUpper[data-pinned] .timelineTitle h2 { transform: translateX(72px) scale(.8); }
-.root .timelineUpper[data-pinned] .timelineTitle .orangeLine { transform: translateX(72px); }
+.root .timelineUpper[data-pinned] .timelineTitle h2 { transform: translateX(80px) scale(.8); }
+.root .timelineUpper[data-pinned] .timelineTitle .orangeLine { transform: translateX(80px); }
+
+/* ---- Owner revision 13.12.2026: the photo dialog is a viewer ----
+ * „პოპაპი იყოს დიდი და, მიუხედავად დიდი ან პატარა სურათისა, სურათს გაუკეთე stretch“, „გადიდებულზე შიგნიდანვე
+ * გალერეის დათვალიერება“ and „სურათს გვერდით მარჯვნივ ანოტაცია ჰქონდეს: რა ობიექტია, სადაა, რამდენი ფართია“.
+ * A dialog that shows a photo fills the screen (32px of the dimmed page around it, 1280px wide at most). The photo
+ * fills its side whatever its own size: it is scaled to cover the frame without being distorted, so a photo of
+ * another shape loses a strip at its edges instead of being squashed. The annotation stands to its right, and the
+ * strip of the set's photos under it browses the set (detail-modal.tsx). A dialog with text only keeps the
+ * design's 760px box. */
+.root .modalBox.modalMedia {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 360px;
+  grid-template-rows: minmax(0,1fr) auto;
+  grid-template-areas: "photo text" "strip text";
+  gap: 16px 32px;
+  width: min(1280px, 100%);
+  height: calc(100vh - 64px);
+  height: calc(100dvh - 64px);
+  max-height: none;
+  overflow: hidden;
+}
+.root .viewerPhoto {
+  grid-area: photo;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0e2844;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.root .viewerPhoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.root .viewerCount {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: #0b2944b3;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+/* the close button sits over this column's top right corner */
+.root .viewerText { grid-area: text; min-height: 0; overflow: auto; padding-right: 48px; }
+.root .viewerText h2 { margin-bottom: 16px; }
+.root .viewerFacts { display: grid; gap: 8px; margin: 0 0 16px; padding: 16px 0; border-top: 1px solid #dce5ef; border-bottom: 1px solid #dce5ef; }
+.root .viewerFacts div { display: grid; grid-template-columns: 112px minmax(0,1fr); gap: 8px; }
+.root .viewerFacts dt { color: #5d7390; font-size: 13px; }
+.root .viewerFacts dd { margin: 0; font-size: 14px; font-weight: 750; white-space: pre-line; }
+.root .viewerText p { margin: 0 0 16px; }
+.root .viewerCredit { display: block; color: #7a8ca0; font-size: 12px; line-height: 1.5; }
+.root .viewerStrip { grid-area: strip; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.root .viewerThumbs { position: relative; display: flex; flex: 1; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
+.root .viewerThumbs::-webkit-scrollbar { display: none; }
+.root .viewerThumb {
+  flex: none;
+  width: 96px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #dfe7f0;
+  opacity: .64;
+  transition: opacity .2s, border-color .2s;
+}
+.root .viewerThumb:hover,
+.root .viewerThumb[aria-current] { opacity: 1; }
+.root .viewerThumb[aria-current] { border-color: #ff7a0b; }
+.root .viewerThumb img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.root .viewerNav {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #0b2944;
+  color: #fff;
+}
+.root .viewerNav:hover { background: #ff7600; }
+:global(html.dark) .root .viewerFacts { border-color: #3e5368; }
+:global(html.dark) .root .viewerFacts dt,
+:global(html.dark) .root .viewerCredit { color: #b7c8dd; }
+@media (max-width: 900px) {
+  /* the photo on top, the strip under it, the annotation under that (it scrolls) */
+  .root .modalBox.modalMedia {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(0,1fr) auto minmax(0,1fr);
+    grid-template-areas: "photo" "strip" "text";
+    gap: 16px;
+    padding: 16px;
+  }
+  /* the close button gets its own line above the photo */
+  .root .modalBox.modalMedia { padding-top: 64px; }
+  .root .viewerText { padding-right: 0; }
+  .root .viewerThumb { width: 64px; height: 48px; }
+}
+
+/* ---- Owner revision 13.12.2026: the career in numbers, in the hero under the company cards ----
+ * First behind an icon in the menu, then „სტატისტიკა ხომ არ გამოვიტანოთ … ქვედა ზოლში ეგ ციფრები, ზემოთ კომპანიები …
+ * კუბიკებით … alignment left“ (career-stats.tsx): one row of small tiles from the copy's left edge. The hero's height is
+ * fixed (the year strip stays on the first screen), so the tiles take the room the company cards give up below
+ * (the cards' logo tiles are 56px now, not 82px); a row wider than the copy scrolls sideways instead of wrapping. */
+.root .heroStats {
+  /* the row lays its tiles on the same columns as the company cards above it (see the five-companies block) */
+  --tile: max(112px, round(down, calc((100% - 40px) / 6), 8px));
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(6, var(--tile));
+  gap: 8px;
+  flex: none;
+  width: 100%;
+  max-width: 880px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  container-type: inline-size;
+}
+.root .heroStats::-webkit-scrollbar { display: none; }
+/* a tile: the icon and the figure on the first line, what it counts under them; 40px tall */
+.root .heroStats li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  height: 40px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #ffffff0d;
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+  color: #fff;
+  animation: statIn .5s cubic-bezier(.22,.61,.36,1) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+.root .heroStatIcon { color: #ff9c4c; }
+.root .heroStats strong { font-size: 15px; font-weight: 800; line-height: 18px; white-space: nowrap; }
+.root .heroStats li > span { grid-column: 1 / -1; font-size: 11px; line-height: 14px; color: #9fb3c8; white-space: nowrap; }
+/* on the narrowest tiles (112px) „ზედამხედველობა“ needs a size smaller to stay inside */
+@container (max-width: 800px) {
+  .root .heroStats li > span { font-size: 10px; }
+}
+@keyframes statIn {
+  from { opacity: 0; transform: translateY(8px); }
+}
+/* below ~1225px the six tiles are wider than the copy: the row scrolls sideways, and its right edge fades so a
+ * tile cut off there reads as "more this way" (the end padding lets the last one scroll clear of the fade) */
+@media (min-width: 701px) and (max-width: 1224px) {
+  .root .heroStats { padding-right: 48px; mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+}
+/* a phone's hero grows with its copy: the tiles go two by two and need not scroll */
+@media (max-width: 700px) {
+  .root .heroStats { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; margin-top: 16px; }
+}
+
+/* ---- Owner revision 13.12.2026: five companies — „stepup და ენჯინეერს.გე“ beside the three cards ----
+ * One row of five on a wider screen (a second row would make the hero copy taller than the hero); on a phone they
+ * wrap three and two. Stepup has no logo file yet: its tile shows its name as a wordmark. */
+@media (min-width: 701px) {
+  .root .companyGroup { max-width: 880px; }
+  .root .companyCards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  /* a name stays on one line, so a narrow card never makes the hero copy taller than the hero */
+  .root .companyCard strong { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 26px; }
+}
+.root .companyWordmark {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #102944;
+  font-size: clamp(14px, 1.4vw, 20px);
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* Owner, 13.12.2026: „ქარდები თანაბარი ზომის რომ იყოს“ and „8-ის ჯერადი … რომ 8-ზე იყოფოდეს“. From 1000px up the
+ * company cards stand on the figures' columns: the same tile width (a multiple of 8, from the copy's width), the same
+ * 8px gap, 88px tall with a 56px logo tile, so the hero keeps its height with the figures under them. */
+@media (min-width: 701px) {
+  .root .companyGroup { max-width: 880px; }
+  .root .companyTitle { margin-bottom: 8px; }
+  .root .companyCards { gap: 8px; }
+  .root .companyCard { height: 88px; min-height: 0 !important; box-sizing: border-box; padding: 4px !important; gap: 4px !important; }
+  .root .companyThumb { flex: none; height: 56px; padding: 8px; box-sizing: border-box; }
+  .root .companyCard strong { min-height: 0; font-size: 12px !important; line-height: 16px; }
+}
+@media (min-width: 1000px) {
+  .root .companyCards {
+    --tile: max(112px, round(down, calc((100% - 40px) / 6), 8px));
+    grid-template-columns: repeat(5, var(--tile));
+  }
+}
+
+/* Gallery stories (owner, 13.12.2026: „წელი, სად ვართ და რას ვაკეთებთ“): the year and place above what was done. */
+.root :global(#gallery) .galleryCard { gap: 8px; }
+.root :global(#gallery) .galleryWhen { display: block; padding: 0 4px; font-size: 12px; font-weight: 700; color: var(--orange-text); }
+
+/* Recommendations (owner, 13.12.2026: „აქ ჩაამატე რეკომენდატორები“): right under the works, on their background. */
+.root .recommendations { padding-top: 24px; }
+.root .recommendationGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.root .recommendation {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 16px #0a203909;
+}
+.root .recommendationMark { flex-shrink: 0; color: var(--orange); }
+.root .recommendation blockquote { flex: 1; margin: 0; }
+.root .recommendation blockquote p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink); }
+.root .recommendation figcaption { display: flex; flex-direction: column; gap: 4px; padding-top: 16px; border-top: 1px solid var(--stroke); }
+.root .recommendation figcaption strong { font-size: 14px; font-weight: 750; }
+.root .recommendation figcaption span { font-size: 12px; color: var(--muted); }
+:global(html.dark) .root .recommendation { background: #18324e; border-color: #38506b; }
+:global(html.dark) .root .recommendation blockquote p { color: #eff5ff; }
+:global(html.dark) .root .recommendation figcaption { border-color: #38506b; }
+:global(html.dark) .root .recommendation figcaption span { color: #b7c8dd; }
+@media (max-width: 900px) {
+  .root .recommendationGrid { grid-template-columns: 1fr; }
+}
 
 @media (prefers-reduced-motion: reduce) {
+  .root .heroStats li { animation: none; }
   .root .workCard,
   .root .pinnedPortrait,
   .root .timelineTitle h2,
