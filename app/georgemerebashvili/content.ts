@@ -218,6 +218,54 @@ export const EXPERTISE_ITEMS: readonly ExpertiseItem[] = [
   }
 ];
 
+/**
+ * STATUS: DEMO — owner: George, 13.12.2026; target: his real certificates and photos, uploaded through the admin
+ * „პორტფოლიო“ menu. The sixth row he asked for under the five direction rows: „დაადუბლირე და დაწერე სხვადასხვა —
+ * აქ იქნება სერთიფიკატები და სხვადასხვა სურათები“. The row title is his word; the five card names below are a
+ * draft for him to confirm on the local page, and the row must not go live as a draft (the page shows no
+ * placeholder, owner 27.11.2026): it is confirmed or filled before the upload. Five cards, like every row.
+ */
+export const MISC_ROW: {title: Bilingual; items: readonly ExpertiseItem[]} = {
+  title: bi('სხვადასხვა', 'Miscellaneous'),
+  items: [
+    {
+      ka: 'სერთიფიკატები',
+      en: 'Certificates',
+      icon: '✓',
+      descKa: 'პროფესიული სერთიფიკატები და კვალიფიკაციის დოკუმენტები.',
+      descEn: 'Professional certificates and qualification documents.'
+    },
+    {
+      ka: 'დიპლომები',
+      en: 'Diplomas',
+      icon: '◇',
+      descKa: 'უნივერსიტეტისა და მაგისტრატურის დიპლომები.',
+      descEn: "University and master's degree diplomas."
+    },
+    {
+      ka: 'ობიექტები',
+      en: 'Sites',
+      icon: '▣',
+      descKa: 'დასრულებული ობიექტებისა და პროექტების ფოტოები.',
+      descEn: 'Photos of completed sites and projects.'
+    },
+    {
+      ka: 'გუნდი',
+      en: 'Team',
+      icon: '◐',
+      descKa: 'გუნდი, ოფისი და სამუშაო პროცესი.',
+      descEn: 'The team, the office and the work in progress.'
+    },
+    {
+      ka: 'ღონისძიებები',
+      en: 'Events',
+      icon: '✦',
+      descKa: 'გამოფენები, კონფერენციები და შეხვედრები.',
+      descEn: 'Exhibitions, conferences and meetings.'
+    }
+  ]
+};
+
 export const EXPERTISE_COPY = {
   prevSlide: bi('წინა სლაიდი', 'Previous slide'),
   nextSlide: bi('შემდეგი სლაიდი', 'Next slide'),

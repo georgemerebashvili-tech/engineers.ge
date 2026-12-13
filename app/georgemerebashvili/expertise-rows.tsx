@@ -2,31 +2,43 @@
 
 import clsx from 'clsx';
 import {useEffect, useRef, useState} from 'react';
-import {EXPERTISE_COPY, EXPERTISE_ITEMS, pick, type Lang} from './content';
+import {EXPERTISE_COPY, EXPERTISE_ITEMS, MISC_ROW, pick, type Bilingual, type ExpertiseItem, type Lang} from './content';
 import type {OpenModalHandler} from './detail-modal';
 import styles from './portfolio.module.css';
 
-const COUNT = EXPERTISE_ITEMS.length;
+/** Every row is a five-card composition: the design's five directions, and the owner's sixth row (13.12.2026). */
+const COUNT = 5;
 const POSITIONS = Array.from({length: COUNT}, (_, index) => index);
 
+/** The design's five direction rows, then the owner's sixth „სხვადასხვა“ row (certificates and photos). */
+const ROWS: ReadonlyArray<{items: readonly ExpertiseItem[]; title?: Bilingual}> = [
+  ...EXPERTISE_ITEMS.map(() => ({items: EXPERTISE_ITEMS})),
+  {items: MISC_ROW.items, title: MISC_ROW.title}
+];
+
 /**
- * One of the design's five stacked rows. Each row is its own 5-position carousel: slide `s` shows the
- * five directions rotated so that direction `s` is the centre card. The centre card opens the detail
- * dialog, a side card re-centres the row.
+ * One of the stacked rows. Each row is its own 5-position carousel: slide `s` shows the row's five cards
+ * rotated so that card `s` is the centre card. The centre card opens the detail dialog, a side card
+ * re-centres the row. A direction row is named after its starting direction and its label follows the
+ * centre card; a row with a `title` (the owner's „სხვადასხვა“) keeps that title.
  */
 function ExpertiseRow({
   row,
+  items,
+  title,
   lang,
   year,
   onOpenModal
 }: {
   row: number;
+  items: readonly ExpertiseItem[];
+  title?: Bilingual;
   lang: Lang;
   year: number;
   onOpenModal: OpenModalHandler;
 }) {
   // the design starts row r on direction r
-  const [position, setPosition] = useState(row);
+  const [position, setPosition] = useState(row % COUNT);
   const centreCards = useRef<Array<HTMLButtonElement | null>>([]);
   const refocusCentre = useRef(false);
   const touchStartX = useRef<number | null>(null);
@@ -41,13 +53,14 @@ function ExpertiseRow({
     centreCards.current[position]?.focus({preventScroll: true});
   }, [position]);
 
-  const name = (index: number) => (lang === 'ka' ? EXPERTISE_ITEMS[index].ka : EXPERTISE_ITEMS[index].en);
-  const rowLabel = name(row);
+  const name = (index: number) => (lang === 'ka' ? items[index].ka : items[index].en);
+  const rowLabel = title ? pick(title, lang) : name(row);
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
 
   return (
     <section className={clsx(styles.expertiseSection, styles.expertiseRow)} aria-label={rowLabel}>
       <div className={styles.directionContext}>
-        {String(row + 1).padStart(2, '0')} / 05 · {name(position)}
+        {twoDigits(row + 1)} / {twoDigits(ROWS.length)} · {title ? rowLabel : name(position)}
       </div>
       <div className={styles.expertiseCarousel}>
         <button type="button" className={styles.expertiseNav} aria-label={pick(EXPERTISE_COPY.prevSlide, lang)} onClick={() => step(-1)}>
@@ -75,7 +88,7 @@ function ExpertiseRow({
                 <div className={styles.fullSlideFive}>
                   {POSITIONS.map((slot) => {
                     const itemIndex = (slideIndex + slot + 3) % COUNT;
-                    const item = EXPERTISE_ITEMS[itemIndex];
+                    const item = items[itemIndex];
                     const centred = slot === 2;
                     return (
                       <button
@@ -98,7 +111,7 @@ function ExpertiseRow({
                           }
                           onOpenModal(
                             {
-                              kicker: String(year),
+                              kicker: title ? rowLabel : String(year),
                               title: {ka: item.ka, en: item.en},
                               text: {ka: item.descKa, en: item.descEn},
                               images: []
@@ -140,7 +153,7 @@ function ExpertiseRow({
   );
 }
 
-/** The five rows, carrying `id="expertise"` — the target the design's "Expertise" nav link never had. */
+/** The stacked rows, carrying `id="expertise"` — the target the design's "Expertise" nav link never had. */
 export function ExpertiseRows({
   lang,
   year,
@@ -152,8 +165,8 @@ export function ExpertiseRows({
 }) {
   return (
     <div className={styles.fiveRows} id="expertise">
-      {POSITIONS.map((row) => (
-        <ExpertiseRow key={row} row={row} lang={lang} year={year} onOpenModal={onOpenModal} />
+      {ROWS.map(({items, title}, row) => (
+        <ExpertiseRow key={row} row={row} items={items} title={title} lang={lang} year={year} onOpenModal={onOpenModal} />
       ))}
     </div>
   );

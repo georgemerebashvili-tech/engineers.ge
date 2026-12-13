@@ -1014,3 +1014,30 @@
   .root .futureStatement { margin-top: 0; margin-bottom: 16px; }
   .root .companyGroup { margin-top: 16px; }
 }
+
+/* ---- Owner revision 13.12.2026: the year strip stays under the header while the timeline is scrolled ----
+ * position: sticky keeps the title + strip row (on a phone: the strip alone) pinned below the header until the
+ * timeline section ends. --top-h is the header's measured height (it wraps on a phone) and data-pinned marks the
+ * moment it is pinned (both set in portfolio.tsx): only then does it get the full-width background that the
+ * rows scroll under, and a shadow that separates it from them. */
+.root :global(#timeline) .timelineUpper { position: sticky; top: var(--top-h, 52px); z-index: 30; }
+.root .timelineUpper[data-pinned],
+.root .yearNavigation[data-pinned] {
+  background: var(--bg);
+  box-shadow: 0 10px 12px -12px #0b294459, 0 0 0 100vmax var(--bg);
+  clip-path: inset(0 -100vmax -16px);
+}
+/* 8px of the section's top padding moves into the row, so the pinned title does not touch the header; the
+   unpinned page keeps its spacing (22px = 14px + 8px) */
+@media (min-width: 701px) {
+  .root :global(#timeline) { padding-top: 14px; }
+  .root :global(#timeline) .timelineUpper { padding-top: 8px; }
+}
+/* the "directions" link lands below the pinned row, not under it */
+.root .fiveRows[id] { scroll-margin-top: calc(var(--top-h, 52px) + var(--pin-h, 0px) - 48px); }
+@media (max-width: 700px) {
+  /* a phone stacks the title over the strip: pinning both would hold a third of the screen, so only the strip pins */
+  .root :global(#timeline) .timelineUpper { display: contents; }
+  .root .timelineTitle { margin-bottom: 12px; }
+  .root :global(#timeline) .yearNavigation { position: sticky; top: var(--top-h, 52px); z-index: 30; margin-bottom: 14px; }
+}

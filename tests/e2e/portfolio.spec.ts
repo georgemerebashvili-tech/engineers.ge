@@ -32,6 +32,18 @@ const YEARS: ReadonlyArray<{year: number; ka: string; en: string}> = [
 const PLACEHOLDERS =
   /demo|შესავსებია|სადემონსტრაციო|დასამატებელია|დასაზუსტებ|to be (completed|specified|determined|replaced|clarified)|will be added|are pending/i;
 
+/**
+ * Opens the page and waits until React has hydrated it. A click that lands before hydration does nothing (the
+ * button has no handler yet): on a loaded machine (load 16, 13.12.2026) that failed 2 of 33 tests that pass alone.
+ * The page's first effect writes the header height into --top-h on its root, so a set --top-h means the
+ * handlers are attached.
+ */
+const openPortfolio = async (page: Page) => {
+  const response = await page.goto(PAGE);
+  await page.waitForFunction(() => document.querySelector('header')?.parentElement?.style.getPropertyValue('--top-h') !== '');
+  return response;
+};
+
 /** The portfolio's own dialog: the cookie banner is a role="dialog" too, but it has an aria-label, not an aria-labelledby. */
 const portfolioDialog = (page: Page) => page.locator('[role="dialog"][aria-labelledby]');
 
@@ -49,14 +61,14 @@ const yearButton = (page: Page, year: number) =>
 
 test.describe('portfolio page', () => {
   test('answers 200 and shows the h1', async ({page}) => {
-    const response = await page.goto(PAGE);
+    const response = await openPortfolio(page);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', {level: 1, name: /გიორგი\s*მერებაშვილი/})).toBeVisible();
     await expect(page).toHaveTitle('გიორგი მერებაშვილი | პორტფოლიო');
   });
 
   test('the strip offers exactly the years that have content', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await expect(page.getByTestId('story-title')).toBeVisible();
     const years = (await page.locator('#years button').allTextContents()).map((text) => text.trim());
     expect(years).toEqual(['1987', '1992', '2005', '2008', '2018', '2023']);
@@ -65,7 +77,7 @@ test.describe('portfolio page', () => {
   });
 
   test('picking a year shows that year\'s story', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const title = page.getByTestId('story-title');
     const card = page.locator('#storyCard');
     await expect(card).toBeVisible();
@@ -89,7 +101,7 @@ test.describe('portfolio page', () => {
   });
 
   test('the year strip stops at both ends and the arrow keys carry the focus', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const title = page.getByTestId('story-title');
 
     // lower end: "previous" and ArrowLeft at 1987 change nothing
@@ -119,7 +131,7 @@ test.describe('portfolio page', () => {
   });
 
   test('a written year shows its kicker, text and focus areas', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const card = page.locator('#storyCard');
     await expect(card.getByTestId('story-title')).toHaveText('კომპანიის დაარსება');
     await expect(card).toContainText('2018 / SAZEO');
@@ -144,7 +156,7 @@ test.describe('portfolio page', () => {
   });
 
   test('a milestone year shows its label and nothing else', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const card = page.locator('#storyCard');
     await yearButton(page, 2005).click();
     await expect(card.getByTestId('story-title')).toHaveText('უნივერსიტეტი · სამუშაო / მეწარმეობა');
@@ -157,7 +169,7 @@ test.describe('portfolio page', () => {
   });
 
   test('milestone labels follow the page language', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await page.getByRole('button', {name: 'EN', exact: true}).click();
     const title = page.getByTestId('story-title');
     for (const {year, en} of YEARS.filter(({year}) => year < 2018)) {
@@ -169,7 +181,7 @@ test.describe('portfolio page', () => {
   });
 
   test('Georgian-only text on the English page is marked lang="ka"', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const card = page.locator('#storyCard');
     const title = card.getByTestId('story-title');
     // Georgian page: nothing is marked
@@ -204,7 +216,7 @@ test.describe('portfolio page', () => {
   });
 
   test('the story kicker reads at WCAG AA contrast on its panel', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await expect(page.getByTestId('story-title')).toBeVisible();
     // computed colours, so it holds in whichever theme the page opened in
     const ratio = await page.evaluate(() => {
@@ -225,7 +237,7 @@ test.describe('portfolio page', () => {
   });
 
   test('no placeholder text on the page, in Georgian or English', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await expect(page.getByTestId('story-title')).toBeVisible();
     // every year's card, then the whole page
     for (const {year} of YEARS) {
@@ -250,7 +262,7 @@ test.describe('portfolio page', () => {
   });
 
   test('no dialog the page can open carries placeholder text, in Georgian or English', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await expect(page.getByTestId('story-title')).toBeVisible();
     const card = page.locator('#storyCard');
     const dialog = portfolioDialog(page);
@@ -286,7 +298,7 @@ test.describe('portfolio page', () => {
   });
 
   test('gallery and awards have no section and no nav link while they hold nothing', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await expect(page.locator('#gallery')).toHaveCount(0);
     await expect(page.locator('#awards')).toHaveCount(0);
     const nav = page.getByRole('navigation', {name: 'მთავარი მენიუ'});
@@ -304,14 +316,14 @@ test.describe('portfolio page', () => {
   });
 
   test('contact shows the e-mail and nothing placeholder', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const contact = page.locator('#contact');
     await expect(contact.getByRole('link', {name: 'ceo@sazeo.io'})).toHaveAttribute('href', 'mailto:ceo@sazeo.io');
     await expect(contact.locator('p')).toHaveCount(0);
   });
 
   test('every company logo loads and has an alt text', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const logos = page.getByRole('group', {name: 'კომპანიები'}).locator('img');
     await expect(logos).toHaveCount(3);
     for (let index = 0; index < 3; index++) {
@@ -332,7 +344,7 @@ test.describe('portfolio page', () => {
   });
 
   test('the Sazeo section shows the Sazeo mark', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const mark = page.locator('#sazeo img');
     await expect(mark).toBeVisible(); // 1440px wide: above the 1250px breakpoint that hides it
     await mark.scrollIntoViewIfNeeded();
@@ -345,14 +357,14 @@ test.describe('portfolio page', () => {
   test('starts in English when the site language cookie is "en"', async ({page, context, baseURL}) => {
     // `lang` is the site's own locale cookie (i18n/routing.ts), written by the nav's language switch
     await context.addCookies([{name: 'lang', value: 'en', url: baseURL ?? 'http://localhost:3001'}]);
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await expect(page.getByRole('link', {name: 'Timeline'})).toBeVisible();
     await expect(page.getByRole('button', {name: 'EN', exact: true})).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 
   test('the EN toggle switches the page language', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await expect(page.getByRole('link', {name: 'თაიმლაინი'})).toBeVisible();
 
     await page.getByRole('button', {name: 'EN', exact: true}).click();
@@ -367,7 +379,7 @@ test.describe('portfolio page', () => {
   });
 
   test('the centre expertise card opens the dialog; Escape closes it and returns focus', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const card = page.getByTestId('expertise-centre-card').first();
     await card.click();
 
@@ -406,7 +418,7 @@ test.describe('portfolio page', () => {
   });
 
   test('a side expertise card re-centres its row and keeps keyboard focus', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const row = page.locator('section[aria-label="პროექტირება"]').first();
     const centre = row.getByTestId('expertise-centre-card');
     await expect(centre).toContainText('პროექტირება');
@@ -418,7 +430,7 @@ test.describe('portfolio page', () => {
   });
 
   test('the row arrows move the carousel', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const row = page.locator('section[aria-label="პროექტირება"]').first();
     const centre = row.getByTestId('expertise-centre-card');
     await row.getByRole('button', {name: 'შემდეგი სლაიდი'}).click();
@@ -428,7 +440,7 @@ test.describe('portfolio page', () => {
   });
 
   test('the Expertise nav link has a target', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await expect(page.locator('#expertise')).toHaveCount(1);
     await page.getByRole('link', {name: 'მიმართულებები'}).click();
     await expect(page).toHaveURL(/#expertise$/);
@@ -439,7 +451,7 @@ test.describe('portfolio page on a phone', () => {
   test.use({viewport: {width: 390, height: 844}});
 
   test('the page does not scroll sideways and the story card sits inside the screen', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     await expect(page.locator('#storyCard')).toBeVisible();
     for (const {year} of YEARS) {
       await yearButton(page, year).click();
@@ -472,7 +484,7 @@ test.describe('portfolio page on a phone', () => {
   });
 
   test('the portrait fills its box with no empty band above or below it', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const layout = await heroLayout(page);
     // the box had the ratio 1120/1366 while portrait.webp is 1148x1371: a ~10px band on a 390px phone
     expect(Math.abs(layout.portraitWidth - layout.pictureWidth)).toBeLessThanOrEqual(1);
@@ -480,7 +492,7 @@ test.describe('portfolio page on a phone', () => {
   });
 
   test('the company logos fit their cards', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const logos = page.getByRole('group', {name: 'კომპანიები'}).locator('img');
     await expect(logos).toHaveCount(3);
     for (let index = 0; index < 3; index++) {
@@ -558,7 +570,7 @@ test.describe('portfolio hero on the owner\'s laptop window', () => {
   for (const lang of ['ka', 'en'] as const) {
     test(`${lang}: the portrait touches the left edge and the year strip is on the first screen`, async ({page, context, baseURL}) => {
       await context.addCookies([{name: 'lang', value: lang, url: baseURL ?? 'http://localhost:3001'}]);
-      await page.goto(PAGE);
+      await openPortfolio(page);
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
       const layout = await heroLayout(page);
 
@@ -589,7 +601,7 @@ test.describe('portfolio hero on a small laptop window', () => {
   test.use({viewport: {width: 1280, height: 720}});
 
   test('the hero copy is not clipped', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const layout = await heroLayout(page);
     // with the design's old gaps the copy was 10px taller than the 486px hero here: the top of the name was cut off
     expect(layout.copyRoomTop).toBeGreaterThanOrEqual(0);
@@ -601,7 +613,7 @@ test.describe('portfolio hero on a tall window', () => {
   test.use({viewport: {width: 1920, height: 1080}});
 
   test('keeps the design\'s full 620px hero and the portrait still fills its column', async ({page}) => {
-    await page.goto(PAGE);
+    await openPortfolio(page);
     const layout = await heroLayout(page);
     expect(layout.heroHeight).toBe(620);
     expect(layout.pictureLeft).toBe(0);
@@ -609,6 +621,95 @@ test.describe('portfolio hero on a tall window', () => {
     expect(Math.abs(layout.portraitHeight - layout.pictureHeight)).toBeLessThanOrEqual(1);
     expect(layout.copyRoomTop).toBeGreaterThanOrEqual(0);
     expect(layout.copyRoomBottom).toBeGreaterThanOrEqual(0);
+  });
+});
+
+/** Where the header, the timeline's title + strip row, its title and its strip are on screen right now. */
+const pinState = (page: Page) =>
+  page.evaluate(() => {
+    const box = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return {top: rect.top, bottom: rect.bottom};
+    };
+    const upper = document.querySelector('#timeline > div')!;
+    return {
+      header: box(document.querySelector('header')!),
+      upper: {...box(upper), pinned: upper.hasAttribute('data-pinned')},
+      title: box(upper.firstElementChild!),
+      strip: {...box(upper.lastElementChild!), pinned: upper.lastElementChild!.hasAttribute('data-pinned')}
+    };
+  });
+
+const scrollToRow = async (page: Page, index: number) => {
+  await page.evaluate((index) => {
+    document.querySelectorAll('#expertise > section')[index].scrollIntoView({block: 'center', behavior: 'instant'});
+  }, index);
+  // the pinned flag is set on the next animation frame after the scroll
+  await page.waitForTimeout(200);
+};
+
+/** Owner, 13.12.2026: „რომ ავსქროლავ, ის ზემოთ დატოვე დროის მონაკვეთი“ — the year strip stays on top while scrolling. */
+test.describe('the year strip stays under the header while the timeline scrolls', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  test('on a laptop the title + strip row pins below the header', async ({page}) => {
+    await openPortfolio(page);
+    const before = await pinState(page);
+    expect(before.upper.pinned).toBe(false);
+
+    await scrollToRow(page, 3);
+    const pinned = await pinState(page);
+    expect(Math.abs(pinned.upper.top - pinned.header.bottom)).toBeLessThanOrEqual(1);
+    expect(pinned.upper.pinned).toBe(true);
+    // 8px of air between the header and the pinned title
+    expect(pinned.title.top - pinned.header.bottom).toBeGreaterThanOrEqual(7);
+
+    await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
+    await page.waitForTimeout(200);
+    expect((await pinState(page)).upper.pinned).toBe(false);
+  });
+
+  test('the directions link lands below the pinned row, not under it', async ({page}) => {
+    await openPortfolio(page);
+    await page.locator('a[href="#expertise"]').click();
+    const firstLabel = page.locator('#expertise > section').first().locator('div').first();
+    await expect
+      .poll(async () => {
+        const [label, state] = await Promise.all([firstLabel.boundingBox(), pinState(page)]);
+        return state.upper.pinned && label !== null && label.y >= state.upper.bottom;
+      })
+      .toBe(true);
+  });
+});
+
+test.describe('the year strip on a phone', () => {
+  test.use({viewport: {width: 390, height: 844}});
+
+  test('only the strip pins, right under the two-line header; the title scrolls away', async ({page}) => {
+    await openPortfolio(page);
+    await scrollToRow(page, 3);
+    const state = await pinState(page);
+    // the phone header wraps to two lines: the strip pins under its real height, not under a fixed 52px
+    expect(state.header.bottom).toBeGreaterThan(60);
+    expect(Math.abs(state.strip.top - state.header.bottom)).toBeLessThanOrEqual(1);
+    expect(state.strip.pinned).toBe(true);
+    expect(state.title.bottom).toBeLessThanOrEqual(state.header.bottom);
+  });
+});
+
+/** Owner, 13.12.2026: a sixth row under the five direction rows, „სხვადასხვა“, for certificates and photos. */
+test.describe('the sixth row', () => {
+  test('six rows are numbered out of six and the last is the owner\'s „სხვადასხვა“ row', async ({page}) => {
+    await openPortfolio(page);
+    const rows = page.locator('#expertise > section');
+    await expect(rows).toHaveCount(6);
+    await expect(rows.first().locator('div').first()).toHaveText(/^01 \/ 06 · /);
+    const misc = rows.nth(5);
+    await expect(misc.locator('div').first()).toHaveText('06 / 06 · სხვადასხვა');
+    await expect(misc.getByTestId('expertise-centre-card')).toContainText('სერთიფიკატები');
+
+    await page.getByRole('button', {name: 'EN', exact: true}).click();
+    await expect(misc.locator('div').first()).toHaveText('06 / 06 · Miscellaneous');
   });
 });
 

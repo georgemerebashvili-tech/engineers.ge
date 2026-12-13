@@ -2,7 +2,7 @@
 
 import clsx from 'clsx';
 import Image from 'next/image';
-import {Fragment, useCallback, useEffect, useState} from 'react';
+import {Fragment, useCallback, useEffect, useRef, useState} from 'react';
 import {useTheme} from '@/components/theme-provider';
 import {
   AWARD_ITEMS,
@@ -42,6 +42,9 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
   const [year, setYear] = useState(DEFAULT_YEAR);
   const [modal, setModal] = useState<OpenModal | null>(null);
   const {toggleTheme} = useTheme();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const timelineUpperRef = useRef<HTMLDivElement>(null);
 
   const openModal = useCallback<OpenModalHandler>((content: ModalContent, trigger: HTMLElement) => {
     setModal({content, trigger});
@@ -81,9 +84,46 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
     };
   }, []);
 
+  // The year strip stays under the header while the timeline is read (owner, 13.12.2026); CSS does the
+  // pinning (position: sticky). Two things CSS cannot know are measured here: the header's real height
+  // (it wraps to two lines on a phone), which is where the strip pins, and whether it is pinned right now,
+  // which is when it gets its full-width background and shadow. On a phone only the strip itself pins
+  // (its title row is display: contents there); on wider screens the whole title + strip row does.
+  useEffect(() => {
+    const root = rootRef.current;
+    const header = headerRef.current;
+    const upper = timelineUpperRef.current;
+    const strip = upper?.lastElementChild;
+    if (!root || !header || !upper || !(strip instanceof HTMLElement)) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const pinnable = getComputedStyle(upper).display === 'contents' ? strip : upper;
+      const top = header.getBoundingClientRect().height;
+      root.style.setProperty('--top-h', `${top}px`);
+      root.style.setProperty('--pin-h', `${pinnable.getBoundingClientRect().height}px`);
+      (pinnable === upper ? strip : upper).removeAttribute('data-pinned');
+      pinnable.toggleAttribute('data-pinned', pinnable.getBoundingClientRect().top <= top + 0.5);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const sizes = new ResizeObserver(schedule);
+    for (const element of [header, upper, strip]) sizes.observe(element);
+    window.addEventListener('scroll', schedule, {passive: true});
+    window.addEventListener('resize', schedule);
+    update();
+    return () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
+
   return (
-    <div className={clsx(styles.root, notoSansGeorgian.variable)}>
-      <header className={styles.top}>
+    <div ref={rootRef} className={clsx(styles.root, notoSansGeorgian.variable)}>
+      <header ref={headerRef} className={styles.top}>
         <div className={styles.brand}>
           <span className={styles.brandMark} aria-hidden="true" />
           <span>{pick(BRAND, lang)}</span>
@@ -183,7 +223,7 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
         </section>
 
         <section className={styles.timeline} id="timeline">
-          <div className={styles.timelineUpper}>
+          <div ref={timelineUpperRef} className={styles.timelineUpper}>
             <div className={styles.timelineTitle}>
               <h2>{pick(TIMELINE_COPY.title, lang)}</h2>
               <div className={styles.orangeLine} />
