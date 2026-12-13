@@ -1609,3 +1609,34 @@
 .root :global(#timeline) .timelineUpper[data-held],
 .root :global(#timeline) .yearNavigation[data-held] { position: fixed; margin-top: 0; margin-bottom: 0; }
 .root :global(#timeline) ~ section[id] { scroll-margin-top: calc(58px + var(--hold-h, 0px)); }
+
+/* ---- Owner revision 13.12.2026: „ხაზი გაუსვი რომ სხვადასხვა კატეგორიის ტოპ 10 ია“ ----
+ * The top 10 is now his own pick of buildings across categories: the note under the heading is underlined in the
+ * menu's orange, and every card names its TOP 10 sector above the building („ტოპ 10 სექტორში“). Eight cards stand in two rows of four; nine
+ * or ten (he may add two) in rows of five. */
+.root .topNote {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: underline 2px #ff9c4c;
+  text-underline-offset: 6px;
+}
+:global(html.dark) .root .topNote { color: var(--ink); }
+.root .topGrid { grid-template-columns: repeat(var(--top-columns, 5), minmax(0, 1fr)); }
+.root .topKind { padding: 0 4px; font-size: 12px; font-weight: 700; color: var(--orange-text); }
+@media (max-width: 1100px) {
+  .root .topGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* owner, 13.12.2026, on the Telavi render whose title was cut off at the sides: „არ ჩანს“ — the viewer draws the
+   whole photo at the largest size that fits; the box's navy fills what the photo does not */
+.root .viewerPhoto img { object-fit: contain; }
+/* owner, 13.12.2026: „10 უნდა იყოს, რამე თუ აკლია ცარიელი გააკეთე“ — an empty place of the top 10, local page only */
+.root .topEmpty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px dashed var(--stroke);
+  border-radius: 16px;
+}
+.root .topEmpty .topPhoto { background: none; border: 1px dashed var(--stroke); }

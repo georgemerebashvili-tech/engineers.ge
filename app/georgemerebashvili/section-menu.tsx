@@ -9,10 +9,10 @@ import {
   NAV_LINKS,
   RECOMMENDATIONS,
   SECTION_MENU_COPY,
+  TOP_OBJECTS,
   WORK_ROWS,
   pick,
   resolveText,
-  topObjects,
   type Lang
 } from './content';
 import {smoothBehavior} from './motion';
@@ -20,7 +20,6 @@ import styles from './portfolio.module.css';
 
 type Choice = {label: string; go: () => void};
 
-const TOP = topObjects(WORK_ROWS);
 const ROWS = WORK_ROWS.filter((row) => row.cards.length > 0);
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
@@ -112,8 +111,8 @@ export function SectionMenu({lang, timelineHeld, onTimeline}: {lang: Lang; timel
       label: pick(item.name ?? item.role, lang),
       go: () => toCard('recommendations', index)
     })),
-    '#top': TOP.map((item, index) => ({
-      label: `${twoDigits(index + 1)} · ${pick(item.object, lang)}${item.place ? `, ${pick(item.place, lang)}` : ''}`,
+    '#top': TOP_OBJECTS.map((item, index) => ({
+      label: `${twoDigits(index + 1)} · ${pick(item.name, lang)}, ${pick(item.place, lang)}`,
       go: () => toCard('top', index)
     })),
     '#gallery': GALLERY_ITEMS.map((story, index) => ({

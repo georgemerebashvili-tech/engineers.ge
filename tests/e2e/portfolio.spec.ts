@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {expect, test, type Locator, type Page} from '@playwright/test';
-import {GALLERY_ITEMS, PARTNERS, RECOMMENDATIONS, WORK_ROWS} from '../../app/georgemerebashvili/content';
+import {GALLERY_ITEMS, PARTNERS, RECOMMENDATIONS, TOP_OBJECTS, WORK_ROWS} from '../../app/georgemerebashvili/content';
 
 /**
  * /georgemerebashvili — the owner's portfolio page (ported from his ChatGPT design), and the
@@ -20,15 +20,24 @@ const PAGE = '/georgemerebashvili';
 
 /**
  * Every year the strip offers, with the story title it must show: a milestone year's title is its
- * label(s), in the page language; the two written years are Georgian-only in the owner's design.
+ * label(s), in the page language; the two written years are Georgian-only in the owner's design. A top 10
+ * building is on the strip in the year it opened (owner, 13.12.2026: „რომელ წელს გაიხსნა და შესაბამისად დროის
+ * გრაფიკში ჩასვი“), titled by its name; `objects` = the buildings the year's card lists under „TOP 10“.
  */
-const YEARS: ReadonlyArray<{year: number; ka: string; en: string}> = [
+const YEARS: ReadonlyArray<{year: number; ka: string; en: string; objects?: readonly string[]}> = [
   {year: 1987, ka: 'დაბადება', en: 'Birth'},
   {year: 1992, ka: 'სკოლა', en: 'School'},
   {year: 2005, ka: 'უნივერსიტეტი · სამუშაო / მეწარმეობა', en: 'University · Work / entrepreneurship'},
   {year: 2008, ka: 'მაგისტრატურა', en: "Master's degree"},
+  {year: 2015, ka: '„ისანი მოლი“', en: 'Isani Mall', objects: ['„ისანი მოლი“']},
+  {year: 2016, ka: '„ბლექ სი არენა“', en: 'Black Sea Arena', objects: ['„ბლექ სი არენა“']},
+  {year: 2017, ka: '„გაგუა კლინიკა“ — სამშობიარო', en: 'Gagua Clinic — maternity hospital', objects: ['„გაგუა კლინიკა“ — სამშობიარო']},
   {year: 2018, ka: 'კომპანიის დაარსება', en: 'კომპანიის დაარსება'},
-  {year: 2023, ka: 'Sazeo-ს MVP საქართველოში', en: 'Sazeo-ს MVP საქართველოში'}
+  {year: 2019, ka: '„რუმს ჰოტელ კოხტა“', en: 'Rooms Hotel Kokhta', objects: ['„რუმს ჰოტელ კოხტა“']},
+  {year: 2021, ka: 'ქუთაისის საერთაშორისო აეროპორტი', en: 'Kutaisi International Airport', objects: ['ქუთაისის საერთაშორისო აეროპორტი']},
+  {year: 2022, ka: '„შატო მუხრანი“', en: 'Château Mukhrani', objects: ['„შატო მუხრანი“']},
+  {year: 2023, ka: 'Sazeo-ს MVP საქართველოში', en: 'Sazeo-ს MVP საქართველოში', objects: ['„არტიზანი“ — დიზაინ სასტუმრო', 'თელავის აეროპორტი']},
+  {year: 2024, ka: '„აგროჰაბი“ სანაპიროზე', en: 'Agrohub on the Riverside', objects: ['„აგროჰაბი“ სანაპიროზე']}
 ];
 
 /** The placeholder wording of the owner's design (and its "to be specified" variants), in both languages. */
@@ -84,7 +93,7 @@ test.describe('portfolio page', () => {
     await openPortfolio(page);
     await expect(page.getByTestId('story-title')).toBeVisible();
     const years = (await page.locator('#years button').allTextContents()).map((text) => text.trim());
-    expect(years).toEqual(['1987', '1992', '2005', '2008', '2018', '2023']);
+    expect(years).toEqual(YEARS.map(({year}) => String(year)));
     // 2018 is the opening selection
     await expect(yearButton(page, 2018)).toHaveAttribute('aria-pressed', 'true');
   });
@@ -104,13 +113,13 @@ test.describe('portfolio page', () => {
       await expect(card.locator('strong').first()).toHaveText(String(year));
     }
 
-    // the strip is 1987 1992 2005 2008 2018 2023: "next" from 2023 stays, "previous" goes back to 2018
+    // the strip ends … 2021 2023 2024: "next" from 2024 stays, "previous" goes back to 2023
     await page.getByRole('button', {name: 'წინა წელი'}).click();
-    await expect(yearButton(page, 2018)).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', {name: 'შემდეგი წელი'}).click();
     await expect(yearButton(page, 2023)).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', {name: 'შემდეგი წელი'}).click();
-    await expect(yearButton(page, 2023)).toHaveAttribute('aria-pressed', 'true');
+    await expect(yearButton(page, 2024)).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', {name: 'შემდეგი წელი'}).click();
+    await expect(yearButton(page, 2024)).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('the year strip stops at both ends and the arrow keys carry the focus', async ({page}) => {
@@ -135,12 +144,12 @@ test.describe('portfolio page', () => {
     await expect(yearButton(page, 1987)).toHaveAttribute('aria-pressed', 'true');
     await expect(yearButton(page, 1987)).toBeFocused();
 
-    // upper end: ArrowRight at 2023 changes nothing
-    await yearButton(page, 2023).click();
-    await yearButton(page, 2023).focus();
+    // upper end: ArrowRight at 2024 changes nothing
+    await yearButton(page, 2024).click();
+    await yearButton(page, 2024).focus();
     await page.keyboard.press('ArrowRight');
-    await expect(yearButton(page, 2023)).toHaveAttribute('aria-pressed', 'true');
-    await expect(yearButton(page, 2023)).toBeFocused();
+    await expect(yearButton(page, 2024)).toHaveAttribute('aria-pressed', 'true');
+    await expect(yearButton(page, 2024)).toBeFocused();
   });
 
   test('a written year shows its kicker, text and focus areas', async ({page}) => {
@@ -155,7 +164,9 @@ test.describe('portfolio page', () => {
 
     await yearButton(page, 2023).click();
     await expect(card).toContainText('2023 / SAZEO');
-    await expect(card.locator('button')).toHaveText(['პროგრამული პლატფორმა', 'BMS / IoT']);
+    // its focus areas, then the top 10 building of the year under „TOP 10“
+    await expect(card.getByRole('heading', {level: 4})).toHaveText(['ამ წლის მიმართულებები', 'TOP 10']);
+    await expect(card.locator('button')).toHaveText(['პროგრამული პლატფორმა', 'BMS / IoT', '„არტიზანი“ — დიზაინ სასტუმრო', 'თელავის აეროპორტი']);
 
     // a focus area opens the dialog (kicker = the card's kicker)
     await card.getByRole('button', {name: /BMS \/ IoT/}).click();
@@ -179,6 +190,34 @@ test.describe('portfolio page', () => {
     await expect(card.locator('button')).toHaveCount(0);
     await expect(card.getByRole('heading', {level: 4})).toHaveCount(0);
     await expect(card).not.toContainText('SAZEO');
+  });
+
+  test('a top 10 building is on the strip in the year it opened, and its year tells it and opens its viewer', async ({page}) => {
+    await openPortfolio(page);
+    const card = page.locator('#storyCard');
+    // the strip's building icon names it
+    await expect(yearButton(page, 2016).getByRole('img', {name: '„ბლექ სი არენა“'})).toHaveCount(1);
+    await expect(yearButton(page, 2023).getByRole('img', {name: 'თელავის აეროპორტი'})).toHaveCount(1);
+
+    await yearButton(page, 2016).click();
+    await expect(card).toContainText('2016 / TOP 10');
+    await expect(card.getByTestId('story-title')).toHaveText('„ბლექ სი არენა“');
+    await expect(card.locator('p')).toContainText('9 000 მაყურებელზე');
+    await expect(card.getByRole('heading', {level: 4})).toHaveText(['TOP 10']);
+    await card.getByRole('button', {name: '„ბლექ სი არენა“'}).click();
+    const dialog = portfolioDialog(page);
+    await expect(dialog.locator('h2')).toHaveText('„ბლექ სი არენა“, შეკვეთილი');
+    await expect(dialog.locator('dl')).toContainText('TOP 10 სექტორისაკონცერტო არენები');
+    await expect(dialog.locator('dl')).toContainText('გაიხსნა2016');
+    await page.keyboard.press('Escape');
+    await expect(card.getByRole('button', {name: '„ბლექ სი არენა“'})).toBeFocused();
+
+    // every building with a published year is on the strip in that year; one without is on no year
+    for (const top of TOP_OBJECTS) {
+      const icons = page.locator('#years').getByRole('img', {name: top.name.ka, exact: true});
+      if (top.year === undefined) await expect(icons).toHaveCount(0);
+      else await expect(yearButton(page, top.year).getByRole('img', {name: top.name.ka, exact: true})).toHaveCount(1);
+    }
   });
 
   test('milestone labels follow the page language', async ({page}) => {
@@ -294,7 +333,8 @@ test.describe('portfolio page', () => {
 
     for (const language of ['ka', 'en']) {
       if (language === 'en') await page.getByRole('button', {name: 'EN', exact: true}).click();
-      // every focus-area button of every year (2018: 2, 2023: 2; the milestone years have none)
+      // every focus-area button of every year (2018: 2, 2023: 2; the milestone years have none) and every top 10
+      // building a year lists
       let focusAreas = 0;
       for (const {year} of YEARS) {
         await yearButton(page, year).click();
@@ -303,7 +343,7 @@ test.describe('portfolio page', () => {
         for (let index = 0; index < count; index++) await scan(buttons.nth(index));
         focusAreas += count;
       }
-      expect(focusAreas, `focus areas in ${language}`).toBe(4);
+      expect(focusAreas, `focus areas in ${language}`).toBe(4 + YEARS.reduce((sum, {objects}) => sum + (objects?.length ?? 0), 0));
       // every expertise row's centre card
       const centres = page.getByTestId('expertise-centre-card');
       const rows = await centres.count();
@@ -315,8 +355,8 @@ test.describe('portfolio page', () => {
       for (let index = 0; index < GALLERY_ITEMS.length; index++) await scan(stories.nth(index));
       // every building of the top 10
       const tops = page.locator('#top button');
-      expect(await tops.count(), `top 10 in ${language}`).toBe(10);
-      for (let index = 0; index < 10; index++) await scan(tops.nth(index));
+      expect(await tops.count(), `top 10 in ${language}`).toBe(TOP_OBJECTS.length);
+      for (let index = 0; index < TOP_OBJECTS.length; index++) await scan(tops.nth(index));
     }
   });
 
@@ -1276,47 +1316,108 @@ test.describe('the career in numbers on a phone', () => {
 });
 
 /**
- * Owner, 13.12.2026: „ტოპ 10 ობიექტი საქართველოში … სექციაც გააკეთე“. The ranking is worked out here from the works
- * with code of this file's own: one entry per building, its largest area, largest first (older first at equal area).
+ * Owner, 13.12.2026: „აი ეს ტოპ 10 ობიექტი … ინტერნეტში ნახავ და ჩასვი“, then „ხაზი გაუსვი რომ სხვადასხვა კატეგორიის
+ * ტოპ 10 ია ისანი მოლი დავამატე“. His own pick, in his order; the names and categories are pinned here by hand, so a
+ * change to the list is a change to this test too.
  */
 test.describe('the top 10 buildings', () => {
   test.use({viewport: {width: 1512, height: 744}});
 
-  const expected = () => {
-    const buildings = new Map<string, {name: string; area: number; first: number}>();
-    for (const row of WORK_ROWS) {
-      if (row.key === 'manufacturing' || row.key === 'misc') continue;
-      for (const card of row.cards) {
-        if (card.area === undefined) continue;
-        const name = card.place ? `${card.object.ka}, ${card.place.ka}` : card.object.ka;
-        const known = buildings.get(name);
-        buildings.set(name, {name, area: Math.max(known?.area ?? 0, card.area), first: Math.min(known?.first ?? Infinity, card.year)});
-      }
-    }
-    return [...buildings.values()].sort((a, b) => b.area - a.area || a.first - b.first).slice(0, 10);
-  };
+  // owner, 13.12.2026: „ტოპ 10 დააწერე ტოპ 10 სექტორში … კლინიკები, სასწავლო დაწესებულებები, სასტუმროები და აშ“
+  const PINNED: ReadonlyArray<{name: string; sector: string}> = [
+    {name: '„აგროჰაბი“ სანაპიროზე, თბილისი', sector: 'მრავალფუნქციური ცენტრები'},
+    {name: '„არტიზანი“ — დიზაინ სასტუმრო, თბილისი', sector: 'სასტუმროები'},
+    {name: '„რუმს ჰოტელ კოხტა“, ბაკურიანი', sector: 'სასტუმროები'},
+    {name: 'თელავის აეროპორტი, თელავი', sector: 'აეროპორტები'},
+    {name: '„გაგუა კლინიკა“ — სამშობიარო, თბილისი', sector: 'კლინიკები'},
+    {name: 'ქუთაისის საერთაშორისო აეროპორტი, ქუთაისი', sector: 'აეროპორტები'},
+    {name: '„ბლექ სი არენა“, შეკვეთილი', sector: 'საკონცერტო არენები'},
+    {name: '„ისანი მოლი“, თბილისი', sector: 'სავაჭრო ცენტრები'},
+    {name: '„შატო მუხრანი“, მუხრანი', sector: 'ისტორიული ძეგლები'}
+  ];
+  const m2 = (value: number) => `${value.toLocaleString('en-US').split(',').join(' ')} მ²`;
+  const photos = TOP_OBJECTS.reduce((sum, top) => sum + top.images.length, 0);
 
-  test('ten buildings, largest first, each with its rank, area and what was done; the viewer browses all ten', async ({page}) => {
+  test('his buildings in his order, each with its rank, sector, name, and the area and year only where published', async ({page}) => {
+    expect(TOP_OBJECTS.map((top) => `${top.name.ka}, ${top.place.ka}`)).toEqual(PINNED.map((item) => item.name));
     await openPortfolio(page);
     const section = page.locator('#top');
     // owner, 13.12.2026: „TOP 10“
     await expect(section.getByRole('heading', {level: 2})).toHaveText('TOP 10');
-    const top = expected();
-    const m2 = (value: number) => `${value.toLocaleString('en-US').split(',').join('\u00a0')} მ²`;
-    await expect(section.locator('li strong')).toHaveText(top.map((item) => item.name));
-    await expect(section.locator('li')).toHaveText(top.map((item, index) => new RegExp(`^${String(index + 1).padStart(2, '0')}${item.name}${m2(item.area)}`)));
+    // „ხაზი გაუსვი რომ სხვადასხვა კატეგორიის ტოპ 10 ია“: the note is there, underlined
+    const note = section.getByText('სხვადასხვა კატეგორიის ტოპ 10', {exact: true});
+    await expect(note).toBeVisible();
+    expect(await note.evaluate((element) => getComputedStyle(element).textDecorationLine)).toBe('underline');
+    // seven sectors among nine buildings
+    expect(new Set(PINNED.map((item) => item.sector)).size).toBe(7);
 
-    const cards = section.locator('button');
+    await expect(section.locator('li strong')).toHaveText(PINNED.map((item) => item.name));
+    await expect(section.locator('li[data-item]')).toHaveText(
+      TOP_OBJECTS.map((top, index) => {
+        const area = top.area === undefined ? '' : m2(top.area);
+        const when = top.stage === 'design' ? `კონცეპტ-დიზაინი · ${top.year}` : top.year === undefined ? '' : `გაიხსნა ${top.year}`;
+        return `${String(index + 1).padStart(2, '0')}${PINNED[index].sector}${PINNED[index].name}${area}${when}`;
+      })
+    );
+    // a figure nobody published is not on the card at all: no empty line, no dash
+    for (const [index, top] of TOP_OBJECTS.entries()) {
+      const card = section.locator('li').nth(index);
+      await expect(card.locator('span').filter({hasText: /მ²$/})).toHaveCount(top.area === undefined ? 0 : 1);
+    }
+    // the photos are on disk: every card's picture has loaded
+    const loaded = await section.locator('li img').evaluateAll((images) => images.map((image) => (image as HTMLImageElement).naturalWidth > 0));
+    expect(loaded).toEqual(TOP_OBJECTS.map(() => true));
+    // Telavi's one photo is its render with three more under it: the card keeps the render at the top
+    expect(await section.locator('li').nth(3).locator('img').evaluate((image) => getComputedStyle(image).objectPosition)).toBe('50% 0%');
+    // „10 უნდა იყოს, რამე თუ აკლია ცარიელი გააკეთე“: the local page fills the ten places with empty cards, which
+    // open nothing; the ten stand in two rows of five
+    const empty = section.locator('li[data-empty]');
+    await expect(empty).toHaveCount(10 - TOP_OBJECTS.length);
+    await expect(empty).toHaveText(Array.from({length: 10 - TOP_OBJECTS.length}, (_, index) => `${String(TOP_OBJECTS.length + index + 1).padStart(2, '0')}ცარიელი ადგილი`));
+    await expect(empty.locator('button')).toHaveCount(0);
+    const tops = await section.locator('li').evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+    expect(tops).toHaveLength(10);
+    expect([...new Set(tops)]).toHaveLength(2);
+    expect(tops.filter((top) => top === tops[0])).toHaveLength(5);
+  });
+
+  test('a card opens the viewer on its own first photo; the viewer browses every photo of every building', async ({page}) => {
+    await openPortfolio(page);
+    const cards = page.locator('#top button');
+    const dialog = portfolioDialog(page);
+
     await cards.first().scrollIntoViewIfNeeded();
     await cards.first().click();
-    const dialog = portfolioDialog(page);
-    await expect(dialog.locator('h2')).toHaveText(top[0].name);
-    await expect(dialog.locator('dl')).toContainText(`ფართი${m2(top[0].area)}`);
-    await expect(dialog.locator('button[aria-label*=" / 10"]')).toHaveCount(10);
+    await expect(dialog.locator('h2')).toHaveText(PINNED[0].name);
+    await expect(dialog.locator('dl')).toContainText(`TOP 10 სექტორი${PINNED[0].sector}`);
+    // „წყაროები არ გვინდა“
+    await expect(dialog).not.toContainText('წყარო');
+    await expect(dialog).not.toContainText('studio9.ge');
+    // „არ ჩანს“: the viewer draws the whole photo, nothing of it is cut off
+    expect(await dialog.locator('img').first().evaluate((image) => getComputedStyle(image).objectFit)).toBe('contain');
+    await expect(dialog.locator(`button[aria-label$=" / ${photos}"]`)).toHaveCount(photos);
     await page.keyboard.press('ArrowLeft');
-    await expect(dialog.locator('h2')).toHaveText(top[9].name);
+    await expect(dialog.locator('h2')).toHaveText(PINNED[PINNED.length - 1].name);
     await page.keyboard.press('Escape');
     await expect(cards.first()).toBeFocused();
+
+    // Kokhta, three photos: its card opens the first, → shows the second, still Kokhta
+    await cards.nth(2).click();
+    await expect(dialog.locator('h2')).toHaveText(PINNED[2].name);
+    const shown = () => dialog.locator('img').first().getAttribute('src');
+    expect(await shown()).toContain('kokhta-1');
+    await page.keyboard.press('ArrowRight');
+    await expect(dialog.locator('h2')).toHaveText(PINNED[2].name);
+    await expect.poll(shown).toContain('kokhta-2');
+    await page.keyboard.press('Escape');
+
+    // Telavi is a design: its stage, not an opening year; one photo of it, not two („აეროპორტი დუბლირებულადაა“)
+    expect(TOP_OBJECTS[3].images).toHaveLength(1);
+    await cards.nth(3).click();
+    await expect(dialog.locator(`button[aria-label^="${PINNED[3].name} · "]`)).toHaveCount(1);
+    await expect(dialog.locator('dl')).toContainText('ეტაპიკონცეპტ-დიზაინი · 2023');
+    await expect(dialog.locator('dl')).not.toContainText('გაიხსნა');
+    await expect(dialog.locator('dl')).toContainText(`ფართი${m2(1800)}`);
   });
 });
 
@@ -1606,7 +1707,7 @@ test.describe('the section menu under the header', () => {
 
   test('the top 10\'s, the gallery\'s and the recommendations\' menus bring their card into view under the pinned year row', async ({page}) => {
     await openPortfolio(page);
-    await choose(page, 'TOP 10', '05 · სატრანსპორტო ტერმინალი, თბილისი');
+    await choose(page, 'TOP 10', '05 · „გაგუა კლინიკა“ — სამშობიარო, თბილისი');
     await expect.poll(() => belowRow(page, '#top li:nth-child(5)')).toBe(16);
 
     const inItsRow = (section: string, index: number) =>

@@ -100,6 +100,192 @@ export const COMPANIES: ReadonlyArray<{
   }
 ];
 
+/* ------------------------------------------------------------------ top 10 */
+
+/**
+ * One of the owner's top buildings. He picked them himself and sent their photos (13.12.2026: „აი ეს ტოპ 10
+ * ობიექტი წესით ინტერნეტში ნახავ და ჩასვი“, then „ისანი მოლი დავამატე … რამდენი მ2 ფართია და რომელ წელს გაიხსნა
+ * და შესაბამისად დროის გრაფიკში ჩასვი“). The area and the year are the published figures, each traceable to
+ * `sources`; a figure nobody published is left out, never estimated (the card then shows nothing for it).
+ */
+export type TopObject = {
+  name: Bilingual;
+  place: Bilingual;
+  /**
+   * the sector it is a top building of, plural (owner, 13.12.2026: „ტოპ 10 დააწერე ტოპ 10 სექტორში … კლინიკები,
+   * სასწავლო დაწესებულებები, სასტუმროები და აშ“); the list spans sectors on purpose
+   */
+  sector: Bilingual;
+  /** total floor area as published, m² */
+  area?: number;
+  /** the year it opened; with `stage: 'design'`, the year of the design */
+  year?: number;
+  /** 'design': not built yet */
+  stage?: 'design';
+  text: Bilingual;
+  /** the owner's photos of it; the card shows the first, its dialog all of them */
+  images: readonly TopPhoto[];
+  /** where the area and the year come from: not shown (owner, 13.12.2026: „წყაროები არ გვინდა“), kept so that every
+   *  figure stays traceable */
+  sources: readonly string[];
+};
+
+/** `position`: which part of the photo a card's crop keeps (CSS object-position); the viewer shows the whole photo. */
+export type TopPhoto = PortfolioImage & {position?: string};
+
+const topPhoto = (file: string, width: number, height: number, position?: string): TopPhoto => ({
+  src: `/georgemerebashvili/top/${file}.webp`,
+  width,
+  height,
+  ...(position ? {position} : {})
+});
+
+const TBILISI = bi('თბილისი', 'Tbilisi');
+
+/** In the owner's order: the order his message listed them in. */
+export const TOP_OBJECTS: readonly TopObject[] = [
+  {
+    name: bi('„აგროჰაბი“ სანაპიროზე', 'Agrohub on the Riverside'),
+    place: TBILISI,
+    sector: bi('მრავალფუნქციური ცენტრები', 'Mixed-use complexes'),
+    // the sum of the three parts Studio 9 publishes (3 329 + 5 597 + 1 425); it gives no other total
+    area: 10351,
+    year: 2024,
+    text: bi(
+      'ხუთდონიანი შენობა ზვიად გამსახურდიას სანაპიროსა და ჯავახიშვილის ქუჩას შორის: ჰიპერმარკეტი 3 329 მ², პარკინგი 115 მანქანაზე 5 597 მ², რესტორანი ტერასებით 1 425 მ². გაიხსნა 2024 წლის მარტში. არქიტექტორი — Studio 9; Architizer A+Awards 2025-ის გამარჯვებული (Mixed Use).',
+      'A five-level building between the Zviad Gamsakhurdia embankment and Javakhishvili Street: a 3,329 m² hypermarket, 5,597 m² of parking for 115 cars and a 1,425 m² restaurant with terraces. Opened in March 2024. Architect: Studio 9; winner of the Architizer A+Awards 2025 (Mixed Use).'
+    ),
+    images: [topPhoto('agrohub', 1600, 838)],
+    sources: ['studio9.ge', 'economy.ge']
+  },
+  {
+    name: bi('„არტიზანი“ — დიზაინ სასტუმრო', 'Artizan Design Hotel'),
+    place: TBILISI,
+    sector: bi('სასტუმროები', 'Hotels'),
+    year: 2023,
+    text: bi(
+      'ხუთვარსკვლავიანი სასტუმრო 81 ნომრით ვერაზე, იაკობ ნიკოლაძის ქუჩა 12; იქვეა იაკობ ნიკოლაძის მუზეუმი.',
+      'A five-star hotel with 81 rooms in Vera, 12 Iakob Nikoladze Street, with the Iakob Nikoladze Museum on site.'
+    ),
+    images: [topPhoto('artizan', 1024, 683)],
+    sources: ['places.georgia.travel', 'trip.com']
+  },
+  {
+    name: bi('„რუმს ჰოტელ კოხტა“', 'Rooms Hotel Kokhta'),
+    place: bi('ბაკურიანი', 'Bakuriani'),
+    sector: bi('სასტუმროები', 'Hotels'),
+    area: 17500,
+    year: 2019,
+    text: bi(
+      'სასტუმრო და აპარტამენტები კოხტა-მიტარბის კურორტზე, ფერდობზე პირდაპირი გასასვლელით (ski-in / ski-out); პირველ სტუმრებს 2019 წლის დეკემბრის ბოლოს უმასპინძლა. დღეს — Kokhta Bakuriani.',
+      'A hotel with apartments in the Kokhta-Mitarbi resort, with direct access to the slopes (ski-in / ski-out); it took its first guests at the end of December 2019. Today: Kokhta Bakuriani.'
+    ),
+    images: [topPhoto('kokhta-1', 1024, 623), topPhoto('kokhta-2', 825, 465), topPhoto('kokhta-3', 1280, 1600)],
+    sources: ['anagi.ge', 'cbw.ge', 'bm.ge']
+  },
+  {
+    name: bi('თელავის აეროპორტი', 'Telavi Airport'),
+    place: bi('თელავი', 'Telavi'),
+    sector: bi('აეროპორტები', 'Airports'),
+    area: 1800,
+    year: 2023,
+    stage: 'design',
+    text: bi(
+      'ტერმინალის კონცეპტ-დიზაინი. არქიტექტორი — Khmaladze Architects, დამკვეთი — საქართველოს გაერთიანებული აეროპორტები; პროექტირების ეტაპზე.',
+      'Concept design of the terminal. Architect: Khmaladze Architects; client: United Airports of Georgia; in design.'
+    ),
+    // one photo, as he sent it (owner, 13.12.2026: „აეროპორტი დუბლირებულადაა ერთი უნდა წავშალოთ“ — a crop of it
+    // stood beside it); the card keeps its top, the render with its title
+    images: [topPhoto('telavi', 1280, 1280, 'center top')],
+    sources: ['giorgikhmaladze.com']
+  },
+  {
+    name: bi('„გაგუა კლინიკა“ — სამშობიარო', 'Gagua Clinic — maternity hospital'),
+    place: TBILISI,
+    sector: bi('კლინიკები', 'Clinics'),
+    area: 13000,
+    year: 2017,
+    text: bi(
+      'სამშობიარო კლინიკა 100 საწოლზე: 10 სამშობიარო ბლოკი, 4 საოპერაციო და ინტენსიური თერაპია. არქიტექტორი — Tsutskiridze+Architects.',
+      'A 100-bed maternity hospital: 10 delivery suites, 4 operating theatres and intensive care. Architect: Tsutskiridze+Architects.'
+    ),
+    images: [topPhoto('gagua', 1600, 1200)],
+    sources: ['archello.com', 'healthcaresnapshots.com']
+  },
+  {
+    name: bi('ქუთაისის საერთაშორისო აეროპორტი', 'Kutaisi International Airport'),
+    place: bi('ქუთაისი', 'Kutaisi'),
+    sector: bi('აეროპორტები', 'Airports'),
+    area: 30000,
+    year: 2021,
+    text: bi(
+      'ახალი ტერმინალით აეროპორტის ფართი 4 800 მ²-დან 30 000 მ²-მდე გაიზარდა; განახლებული აეროპორტი 2021 წლის ივნისში გაიხსნა.',
+      'The new terminal took the airport from 4,800 m² to 30,000 m²; the upgraded airport opened in June 2021.'
+    ),
+    images: [topPhoto('kutaisi-1', 1600, 687), topPhoto('kutaisi-2', 1600, 592)],
+    sources: ['propertygeorgia.ge', 'agenda.ge']
+  },
+  {
+    name: bi('„ბლექ სი არენა“', 'Black Sea Arena'),
+    place: bi('შეკვეთილი', 'Shekvetili'),
+    sector: bi('საკონცერტო არენები', 'Concert arenas'),
+    area: 24000,
+    year: 2016,
+    text: bi(
+      'ღია საკონცერტო არენა 9 000 მაყურებელზე, გასაშლელი სახურავით; გაიხსნა 2016 წლის ივლისში.',
+      'An open-air concert arena for 9,000 people under a retractable roof; opened in July 2016.'
+    ),
+    images: [topPhoto('black-sea-arena', 1600, 1068)],
+    sources: ['sbp.de', 'wikipedia.org']
+  },
+  {
+    name: bi('„ისანი მოლი“', 'Isani Mall'),
+    place: TBILISI,
+    sector: bi('სავაჭრო ცენტრები', 'Shopping centres'),
+    area: 7000,
+    year: 2015,
+    text: bi(
+      'სავაჭრო ცენტრი ნავთლუღის ქუჩაზე, Carrefour-ის მარკეტით; გაიხსნა 2015 წლის 27 ნოემბერს.',
+      'A shopping centre on Navtlugi Street, with a Carrefour market; opened on 27 November 2015.'
+    ),
+    images: [topPhoto('isani-mall', 1065, 520)],
+    sources: ['fortuna.ge']
+  },
+  // owner, 13.12.2026: „შატო მუხრანი დაამატე“ — he sent its photo
+  {
+    name: bi('„შატო მუხრანი“', 'Château Mukhrani'),
+    place: bi('მუხრანი', 'Mukhrani'),
+    sector: bi('ისტორიული ძეგლები', 'Heritage buildings'),
+    year: 2022,
+    text: bi(
+      'ივანე მუხრანბატონის XIX საუკუნის სასახლე. რესტავრაცია 2016 წელს დაიწყო: არქიტექტურა — Elgaard Architecture, ინტერიერი — Juan Pablo Molyneux. ოფიციალურად გაიხსნა 2022 წლის 29 ოქტომბერს.',
+      'The 19th-century palace of Ivane Mukhranbatoni. Its restoration began in 2016: architecture by Elgaard Architecture, interiors by Juan Pablo Molyneux. It officially opened on 29 October 2022.'
+    ),
+    images: [topPhoto('mukhrani', 768, 412)],
+    sources: ['cbw.ge', 'bm.ge', 'elgaardarchitecture.com']
+  }
+];
+
+export const TOP_COPY = {
+  // owner, 13.12.2026: „TOP 10“ — the heading and its menu link
+  heading: bi('TOP 10', 'TOP 10'),
+  nav: bi('TOP 10', 'TOP 10'),
+  // owner, 13.12.2026: „ხაზი გაუსვი რომ სხვადასხვა კატეგორიის ტოპ 10 ია“
+  note: bi('სხვადასხვა კატეგორიის ტოპ 10', 'A top 10 across categories'),
+  sector: bi('TOP 10 სექტორი', 'TOP 10 sector'),
+  opened: bi('გაიხსნა', 'Opened'),
+  design: bi('კონცეპტ-დიზაინი', 'Concept design'),
+  stage: bi('ეტაპი', 'Stage'),
+  openObject: bi('გახსენით ობიექტი', 'Open project'),
+  empty: bi('ცარიელი ადგილი', 'Empty place')
+};
+
+/** „გაიხსნა 2021“, or „კონცეპტ-დიზაინი · 2023“ for a design; empty when no year is published. */
+export const topWhen = (top: TopObject, lang: Lang): string => {
+  if (top.stage === 'design') return top.year ? `${pick(TOP_COPY.design, lang)} · ${top.year}` : pick(TOP_COPY.design, lang);
+  return top.year ? `${pick(TOP_COPY.opened, lang)} ${top.year}` : '';
+};
+
 /* ---------------------------------------------------------------- timeline */
 
 export const TIMELINE_COPY = {
@@ -119,11 +305,13 @@ export type YearRecord = {
   /** A plain string is Georgian-only, as in the design; a pair follows the page language. */
   title: Bilingual | string;
   /** Empty = no paragraph is shown. */
-  text: string;
+  text: Bilingual | string;
   /** Printed after the year in the card's kicker ("2018 / SAZEO"); absent = the year alone. */
   tag?: string;
   /** Focus-area buttons of the year; empty = the panel is not shown. */
   directions: Record<string, YearDirection>;
+  /** The top 10 buildings that opened (or were designed) this year, from TOP_OBJECTS; each opens its dialog. */
+  objects: readonly TopObject[];
 };
 
 const dir = (text: string): YearDirection => ({text, photos: []});
@@ -132,7 +320,7 @@ const dir = (text: string): YearDirection => ({text, photos: []});
  * Years with a written story: the two verified ones (the design's timelineData, as written). A
  * milestone year with nothing more to say needs no record here: yearRecord() builds its card from MILESTONES.
  */
-const TIMELINE_DATA: Record<number, YearRecord> = {
+const TIMELINE_DATA: Record<number, Omit<YearRecord, 'objects'>> = {
   2018: {
     title: 'კომპანიის დაარსება',
     text: '2018 წელს დაარსდა შპს „ციფრული მართვის ტექნოლოგიები“ (ს/კ 405285926). ბრენდის განვითარების გზა: DMT → Sazero → Sazeo.',
@@ -155,10 +343,12 @@ const TIMELINE_DATA: Record<number, YearRecord> = {
   }
 };
 
-export type MilestoneIcon = 'baby' | 'school' | 'graduation' | 'briefcase';
+export type MilestoneIcon = 'baby' | 'school' | 'graduation' | 'briefcase' | 'building';
 
-/** The design's milestone map (icons under the strip). Its years are on the strip even without a TIMELINE_DATA record. */
-export const MILESTONES: Record<number, ReadonlyArray<{icon: MilestoneIcon; label: Bilingual}>> = {
+type Milestone = {icon: MilestoneIcon; label: Bilingual};
+
+/** The design's milestone map of his life. */
+const LIFE_MILESTONES: Record<number, readonly Milestone[]> = {
   1987: [{icon: 'baby', label: bi('დაბადება', 'Birth')}],
   1992: [{icon: 'school', label: bi('სკოლა', 'School')}],
   2005: [
@@ -167,6 +357,22 @@ export const MILESTONES: Record<number, ReadonlyArray<{icon: MilestoneIcon; labe
   ],
   2008: [{icon: 'graduation', label: bi('მაგისტრატურა', "Master's degree")}]
 };
+
+/**
+ * The icons under the strip: his life's milestones, then a building for each top 10 object in the year it opened (a
+ * design: the year of the design), owner 13.12.2026: „რომელ წელს გაიხსნა და შესაბამისად დროის გრაფიკში ჩასვი“. An
+ * object with no published year is not on the strip. Every year here is on the strip, with or without a written record.
+ */
+export const MILESTONES: Record<number, readonly Milestone[]> = (() => {
+  const all: Record<number, Milestone[]> = Object.fromEntries(
+    Object.entries(LIFE_MILESTONES).map(([year, list]) => [year, [...list]])
+  );
+  for (const top of TOP_OBJECTS) {
+    if (top.year === undefined) continue;
+    (all[top.year] ??= []).push({icon: 'building', label: top.name});
+  }
+  return all;
+})();
 
 /** The strip offers exactly the years that have something to show: milestones and written records. */
 export const YEAR_VALUES: readonly number[] = [
@@ -179,15 +385,23 @@ export const YEAR_VALUES: readonly number[] = [
  */
 export const DEFAULT_YEAR: number = YEAR_VALUES.includes(2018) ? 2018 : YEAR_VALUES[YEAR_VALUES.length - 1];
 
-/** Record for a year of YEAR_VALUES. A milestone year without a record is its milestone label(s) and nothing else. */
+/**
+ * Record for a year of YEAR_VALUES, with the top 10 objects of that year. A milestone year without a written record is
+ * its milestone label(s); a year of one object and nothing else also tells that object's story and is tagged TOP 10.
+ */
 export function yearRecord(year: number): YearRecord {
+  const objects = TOP_OBJECTS.filter((top) => top.year === year);
   const written = TIMELINE_DATA[year];
-  if (written) return written;
-  const labels = (MILESTONES[year] ?? []).map(({label}) => label);
+  if (written) return {...written, objects};
+  const milestones = MILESTONES[year] ?? [];
+  const labels = milestones.map(({label}) => label);
+  const onlyObjects = objects.length > 0 && milestones.every(({icon}) => icon === 'building');
   return {
     title: bi(labels.map((label) => label.ka).join(' · '), labels.map((label) => label.en).join(' · ')),
-    text: '',
-    directions: {}
+    text: onlyObjects && objects.length === 1 ? objects[0].text : '',
+    tag: onlyObjects ? TOP_COPY.nav.en : undefined,
+    directions: {},
+    objects
   };
 }
 
@@ -604,69 +818,6 @@ export const summarizeWorks = (rows: typeof WORK_ROWS): WorkSummary => {
   };
 };
 
-/** A building among the top ones: its biggest work, every year and every kind of work done on it. */
-export type TopObject = {
-  object: Bilingual;
-  place?: Bilingual;
-  area: number;
-  firstYear: number;
-  lastYear: number;
-  rows: WorkRowKey[];
-  /** the photo and text of the work that gave it its area */
-  image: WorkCard['image'];
-  text: Bilingual;
-};
-
-/**
- * The biggest buildings among the engineering works, by floor area (owner, 13.12.2026: „ტოპ 10 ობიექტი
- * საქართველოში … სექციაც გააკეთე“). Worked out from the works, never typed in: one entry per building (a building
- * designed and then supervised counts once, with both kinds of work), its largest area, ranked largest first and,
- * at equal area, older first. A work without an area is left out. Every place in the works is in Georgia today;
- * a work abroad would need a country on WorkCard before it could be left out of this list.
- */
-export const topObjects = (rows: typeof WORK_ROWS, count = 10): TopObject[] => {
-  const buildings = new Map<string, TopObject>();
-  for (const row of rows) {
-    if (!ENGINEERING_ROWS.includes(row.key)) continue;
-    for (const card of row.cards) {
-      if (card.area === undefined) continue;
-      const key = `${card.object.ka}|${card.place?.ka ?? ''}`;
-      const known = buildings.get(key);
-      if (!known) {
-        buildings.set(key, {
-          object: card.object,
-          place: card.place,
-          area: card.area,
-          firstYear: card.year,
-          lastYear: card.year,
-          rows: [row.key],
-          image: card.image,
-          text: card.text
-        });
-        continue;
-      }
-      if (card.area > known.area) Object.assign(known, {area: card.area, image: card.image, text: card.text});
-      known.firstYear = Math.min(known.firstYear, card.year);
-      known.lastYear = Math.max(known.lastYear, card.year);
-      if (!known.rows.includes(row.key)) known.rows.push(row.key);
-    }
-  }
-  return [...buildings.values()].sort((a, b) => b.area - a.area || a.firstYear - b.firstYear).slice(0, count);
-};
-
-export const TOP_COPY = {
-  // owner, 13.12.2026: „TOP 10“ — the heading renamed (it was „ტოპ 10 ობიექტი საქართველოში“), the menu with it
-  heading: (count: number) => bi(`TOP ${count}`, `TOP ${count}`),
-  nav: bi('TOP 10', 'TOP 10'),
-  ranked: bi('დალაგებულია ფართის მიხედვით', 'Ranked by floor area'),
-  year: bi('წელი', 'Year'),
-  openObject: bi('გახსენით ობიექტი', 'Open project')
-};
-
-/** 2019, or 2019–2021 when the works on a building span years. */
-export const yearSpan = ({firstYear, lastYear}: Pick<TopObject, 'firstYear' | 'lastYear'>) =>
-  firstYear === lastYear ? String(firstYear) : `${firstYear}–${lastYear}`;
-
 export const STATS_COPY = {
   heading: bi('მოკლედ ციფრებში', 'In numbers'),
   objects: bi('ობიექტი', 'projects'),
@@ -727,6 +878,13 @@ export const SAZEO = {
  * upload made before the real texts arrive. Next.js fixes NODE_ENV at build time, so this is decided per build.
  */
 const SHOW_DEMO = process.env.NODE_ENV !== 'production';
+
+/**
+ * STATUS: DEMO — owner: George, 13.12.2026; target: his tenth building. „10 უნდა იყოს, რამე თუ აკლია ცარიელი
+ * გააკეთე და გეტყვი ჩაამატე“: the TOP 10 section shows an empty card for each missing place, on the local page only
+ * (SHOW_DEMO), so that nothing placeholder-like reaches the public page (owner, 27.11.2026).
+ */
+export const TOP_EMPTY_SLOTS: number = SHOW_DEMO ? Math.max(0, 10 - TOP_OBJECTS.length) : 0;
 
 /* -------------------------------------------------------- recommendations */
 
@@ -1009,7 +1167,7 @@ export const NAV_LINKS: ReadonlyArray<{href: string; label: Bilingual | string}>
   {href: '#timeline', label: bi('თაიმლაინი', 'Timeline')},
   {href: '#expertise', label: bi('მიმართულებები', 'Expertise')},
   ...(RECOMMENDATIONS.length > 0 ? [{href: '#recommendations', label: RECOMMENDATIONS_COPY.heading}] : []),
-  ...(topObjects(WORK_ROWS).length > 0 ? [{href: '#top', label: TOP_COPY.nav}] : []),
+  ...(TOP_OBJECTS.length > 0 ? [{href: '#top', label: TOP_COPY.nav}] : []),
   ...(PARTNERS.length > 0 ? [{href: '#partners', label: PARTNERS_COPY.nav}] : []),
   ...(GALLERY_ITEMS.length > 0 ? [{href: '#gallery', label: GALLERY_COPY.nav}] : []),
   // owner, 13.12.2026: „ეს ჩაიტანე ბოლოში“ — Sazeo is the last section before the contact

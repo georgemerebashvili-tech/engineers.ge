@@ -1,81 +1,107 @@
 'use client';
 
 import Image from 'next/image';
-import {STATS_COPY, TOP_COPY, WORK_FACTS, WORK_ROWS, pick, topObjects, yearSpan, type Lang, type TopObject} from './content';
+import type {CSSProperties} from 'react';
+import {STATS_COPY, TOP_COPY, TOP_EMPTY_SLOTS, TOP_OBJECTS, WORK_FACTS, pick, topWhen, type Lang, type TopObject} from './content';
 import type {ModalContent, OpenModalHandler} from './detail-modal';
 import styles from './portfolio.module.css';
 
-const TOP = topObjects(WORK_ROWS);
+const nameOf = (top: TopObject, lang: Lang) => `${pick(top.name, lang)}, ${pick(top.place, lang)}`;
 
-/** What was done on a building, in the rows' own words: „პროექტირება · ზედამხედველობა“. */
-const scopeOf = (top: TopObject, lang: Lang) =>
-  top.rows.map((key) => pick(WORK_ROWS.find((row) => row.key === key)!.title, lang)).join(' · ');
+const rankOf = (top: TopObject) => String(TOP_OBJECTS.indexOf(top) + 1).padStart(2, '0');
 
-const nameOf = (top: TopObject, lang: Lang) =>
-  top.place ? `${pick(top.object, lang)}, ${pick(top.place, lang)}` : pick(top.object, lang);
-
-/** A building's viewer: its photo, and beside it what, where, how large, when and what was done. */
-function topDialog(top: TopObject, rank: number, lang: Lang): ModalContent {
-  const facts: Array<NonNullable<ModalContent['facts']>[number]> = [{label: WORK_FACTS.object, value: top.object}];
-  if (top.place) facts.push({label: WORK_FACTS.place, value: top.place});
-  facts.push(
-    {label: WORK_FACTS.area, value: STATS_COPY.area(top.area)},
-    {label: TOP_COPY.year, value: yearSpan(top)},
-    {label: WORK_FACTS.scope, value: {ka: scopeOf(top, 'ka'), en: scopeOf(top, 'en')}}
-  );
+/** A building's viewer: its photos, and beside them what, its TOP 10 sector, where, how large and when. */
+export function topDialog(top: TopObject, lang: Lang): ModalContent {
+  const facts: Array<NonNullable<ModalContent['facts']>[number]> = [
+    {label: WORK_FACTS.object, value: top.name},
+    {label: TOP_COPY.sector, value: top.sector},
+    {label: WORK_FACTS.place, value: top.place}
+  ];
+  if (top.area !== undefined) facts.push({label: WORK_FACTS.area, value: STATS_COPY.area(top.area)});
+  if (top.stage === 'design') facts.push({label: TOP_COPY.stage, value: {ka: topWhen(top, 'ka'), en: topWhen(top, 'en')}});
+  else if (top.year !== undefined) facts.push({label: TOP_COPY.opened, value: String(top.year)});
   return {
-    kicker: `#${rank} · ${pick(TOP_COPY.heading(TOP.length), lang)}`,
+    kicker: `#${Number(rankOf(top))} · ${pick(TOP_COPY.heading, lang)}`,
     title: nameOf(top, lang),
     text: top.text,
-    images: [top.image],
-    facts,
-    credit: top.image.credit
+    images: top.images,
+    facts
   };
 }
 
 /**
- * The biggest buildings of the career, ranked by floor area (owner, 13.12.2026: „ტოპ 10 ობიექტი საქართველოში …
- * სექციაც გააკეთე“). Worked out from the works (topObjects), so it moves with them. A card opens the viewer, which
- * browses the whole list. With no work carrying an area it renders nothing (the nav link goes with it).
+ * Every photo of every building, one slide each, in the list's order: the viewer browses them all from any card
+ * (a slide of the viewer shows one photo, so a building's second and third photos are slides of their own).
+ */
+const topSlides = (lang: Lang): ModalContent[] =>
+  TOP_OBJECTS.flatMap((top) => {
+    const dialog = topDialog(top, lang);
+    return top.images.map((image) => ({...dialog, images: [image]}));
+  });
+
+/** The slide of a building's first photo. */
+const firstSlide = (index: number) => TOP_OBJECTS.slice(0, index).reduce((count, top) => count + top.images.length, 0);
+
+/**
+ * The owner's top buildings across sectors, in his order (owner, 13.12.2026: „აი ეს ტოპ 10 ობიექტი … ჩასვი“,
+ * „ხაზი გაუსვი რომ სხვადასხვა კატეგორიის ტოპ 10 ია“). A card shows its rank, sector, name, area and year; a figure
+ * nobody published is not shown. A card opens the viewer, which browses every photo of the whole list.
  */
 export function TopObjects({lang, onOpenModal}: {lang: Lang; onOpenModal: OpenModalHandler}) {
-  if (TOP.length === 0) return null;
+  if (TOP_OBJECTS.length === 0) return null;
 
   return (
     <section className={styles.lower} id="top">
-      <h2 className={styles.sectionHeading}>{pick(TOP_COPY.heading(TOP.length), lang)}</h2>
-      <p className={styles.topNote}>{pick(TOP_COPY.ranked, lang)}</p>
-      <ol className={styles.topGrid}>
-        {TOP.map((top, index) => {
+      <h2 className={styles.sectionHeading}>{pick(TOP_COPY.heading, lang)}</h2>
+      <p className={styles.topNote}>{pick(TOP_COPY.note, lang)}</p>
+      <ol className={styles.topGrid} style={{'--top-columns': TOP_OBJECTS.length + TOP_EMPTY_SLOTS > 8 ? 5 : 4} as CSSProperties}>
+        {TOP_OBJECTS.map((top, index) => {
           const name = nameOf(top, lang);
-          const area = pick(STATS_COPY.area(top.area), lang);
-          const rank = String(index + 1).padStart(2, '0');
+          const sector = pick(top.sector, lang);
+          const area = top.area === undefined ? '' : pick(STATS_COPY.area(top.area), lang);
+          const when = topWhen(top, lang);
+          const rank = rankOf(top);
           return (
-            <li key={`${top.object.en}|${top.place?.en ?? ''}`} data-item>
+            <li key={top.name.en} data-item>
               <button
                 type="button"
                 className={styles.topCard}
-                // the visible text is part of the name (WCAG 2.5.3)
-                aria-label={`${pick(TOP_COPY.openObject, lang)}: ${rank} ${name}, ${area}`}
+                // the visible text is part of the name, in its order (WCAG 2.5.3)
+                aria-label={`${pick(TOP_COPY.openObject, lang)}: ${[`${rank} ${sector}`, name, area, when].filter(Boolean).join(', ')}`}
                 onClick={(event) => {
-                  const dialogs = TOP.map((item, place) => topDialog(item, place + 1, lang));
-                  onOpenModal(dialogs[index], event.currentTarget, dialogs);
+                  const slides = topSlides(lang);
+                  onOpenModal(slides[firstSlide(index)], event.currentTarget, slides);
                 }}
               >
                 <span className={styles.topPhoto}>
                   {/* the caption under it says what it shows */}
-                  <Image src={top.image.src} width={top.image.width} height={top.image.height} alt="" unoptimized />
+                  <Image
+                    src={top.images[0].src}
+                    width={top.images[0].width}
+                    height={top.images[0].height}
+                    alt=""
+                    style={top.images[0].position ? {objectPosition: top.images[0].position} : undefined}
+                    unoptimized
+                  />
                   <span className={styles.topRank}>{rank}</span>
                 </span>
+                <span className={styles.topKind}>{sector}</span>
                 <strong>{name}</strong>
-                <span className={styles.topArea}>{area}</span>
-                <span className={styles.topMeta}>
-                  {yearSpan(top)} · {scopeOf(top, lang)}
-                </span>
+                {area && <span className={styles.topArea}>{area}</span>}
+                {when && <span className={styles.topMeta}>{when}</span>}
               </button>
             </li>
           );
         })}
+        {/* STATUS: DEMO (TOP_EMPTY_SLOTS): the places still to fill, on the local page only */}
+        {Array.from({length: TOP_EMPTY_SLOTS}, (_, index) => (
+          <li key={`empty-${index}`} className={styles.topEmpty} data-empty>
+            <span className={styles.topPhoto}>
+              <span className={styles.topRank}>{String(TOP_OBJECTS.length + index + 1).padStart(2, '0')}</span>
+            </span>
+            <span className={styles.topMeta}>{pick(TOP_COPY.empty, lang)}</span>
+          </li>
+        ))}
       </ol>
     </section>
   );
