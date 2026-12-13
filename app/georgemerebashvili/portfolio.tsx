@@ -29,8 +29,10 @@ import {notoSansGeorgian} from './font';
 import {Gallery} from './gallery';
 import {smoothBehavior} from './motion';
 import styles from './portfolio.module.css';
+import {Partners} from './partners';
 import {Recommendations} from './recommendations';
 import {StoryCard} from './story-card';
+import {TopObjects} from './top-objects';
 import {YearStrip} from './year-strip';
 
 /**
@@ -279,6 +281,10 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
             unoptimized
           />
         </section>
+
+        <TopObjects lang={lang} onOpenModal={openModal} />
+
+        <Partners lang={lang} />
 
         <Gallery lang={lang} onOpenModal={openModal} />
 

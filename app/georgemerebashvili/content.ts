@@ -601,6 +601,68 @@ export const summarizeWorks = (rows: typeof WORK_ROWS): WorkSummary => {
   };
 };
 
+/** A building among the top ones: its biggest work, every year and every kind of work done on it. */
+export type TopObject = {
+  object: Bilingual;
+  place?: Bilingual;
+  area: number;
+  firstYear: number;
+  lastYear: number;
+  rows: WorkRowKey[];
+  /** the photo and text of the work that gave it its area */
+  image: WorkCard['image'];
+  text: Bilingual;
+};
+
+/**
+ * The biggest buildings among the engineering works, by floor area (owner, 13.12.2026: „ტოპ 10 ობიექტი
+ * საქართველოში … სექციაც გააკეთე“). Worked out from the works, never typed in: one entry per building (a building
+ * designed and then supervised counts once, with both kinds of work), its largest area, ranked largest first and,
+ * at equal area, older first. A work without an area is left out. Every place in the works is in Georgia today;
+ * a work abroad would need a country on WorkCard before it could be left out of this list.
+ */
+export const topObjects = (rows: typeof WORK_ROWS, count = 10): TopObject[] => {
+  const buildings = new Map<string, TopObject>();
+  for (const row of rows) {
+    if (!ENGINEERING_ROWS.includes(row.key)) continue;
+    for (const card of row.cards) {
+      if (card.area === undefined) continue;
+      const key = `${card.object.ka}|${card.place?.ka ?? ''}`;
+      const known = buildings.get(key);
+      if (!known) {
+        buildings.set(key, {
+          object: card.object,
+          place: card.place,
+          area: card.area,
+          firstYear: card.year,
+          lastYear: card.year,
+          rows: [row.key],
+          image: card.image,
+          text: card.text
+        });
+        continue;
+      }
+      if (card.area > known.area) Object.assign(known, {area: card.area, image: card.image, text: card.text});
+      known.firstYear = Math.min(known.firstYear, card.year);
+      known.lastYear = Math.max(known.lastYear, card.year);
+      if (!known.rows.includes(row.key)) known.rows.push(row.key);
+    }
+  }
+  return [...buildings.values()].sort((a, b) => b.area - a.area || a.firstYear - b.firstYear).slice(0, count);
+};
+
+export const TOP_COPY = {
+  heading: (count: number) => bi(`ტოპ ${count} ობიექტი საქართველოში`, `Top ${count} projects in Georgia`),
+  nav: bi('ტოპ 10', 'Top 10'),
+  ranked: bi('დალაგებულია ფართის მიხედვით', 'Ranked by floor area'),
+  year: bi('წელი', 'Year'),
+  openObject: bi('გახსენით ობიექტი', 'Open project')
+};
+
+/** 2019, or 2019–2021 when the works on a building span years. */
+export const yearSpan = ({firstYear, lastYear}: Pick<TopObject, 'firstYear' | 'lastYear'>) =>
+  firstYear === lastYear ? String(firstYear) : `${firstYear}–${lastYear}`;
+
 export const STATS_COPY = {
   heading: bi('მოკლედ ციფრებში', 'In numbers'),
   objects: bi('ობიექტი', 'projects'),
@@ -714,6 +776,50 @@ const RECOMMENDATIONS_DEMO: readonly Recommendation[] = [
 
 /** What the section shows; with none it is not rendered and loses its nav link. */
 export const RECOMMENDATIONS: readonly Recommendation[] = SHOW_DEMO ? RECOMMENDATIONS_DEMO : [];
+
+/* --------------------------------------------------------------- partners */
+
+export const PARTNERS_COPY = {
+  heading: bi('უცხოელ პარტნიორებთან თანამშრომლობა', 'Working with international partners'),
+  nav: bi('პარტნიორები', 'Partners')
+};
+
+export type Partner = {
+  name: string;
+  country?: Bilingual;
+  /** what the company does */
+  field?: Bilingual;
+  /** what was done together */
+  project?: Bilingual;
+};
+
+/**
+ * Owner, 13.12.2026: „უცხოელებთან კოლაბორაცია“, then the names — „unstudio, tetratech, molinouxstudio, tuv sud“.
+ * The names are his; the country and field are those of the companies themselves. „molinouxstudio“ is written as
+ * JP Molyneux Studio, the nearest real firm (an interiors studio in New York): the owner is to confirm it.
+ */
+const PARTNER_LIST: readonly Partner[] = [
+  {name: 'UNStudio', country: bi('ნიდერლანდები', 'Netherlands'), field: bi('არქიტექტურა', 'Architecture')},
+  {name: 'Tetra Tech', country: bi('აშშ', 'USA'), field: bi('საინჟინრო კონსალტინგი', 'Engineering consulting')},
+  {name: 'JP Molyneux Studio', country: bi('აშშ', 'USA'), field: bi('ინტერიერის დიზაინი', 'Interior design')},
+  {name: 'TÜV SÜD', country: bi('გერმანია', 'Germany'), field: bi('ტესტირება და სერტიფიცირება', 'Testing and certification')}
+];
+
+/**
+ * STATUS: DEMO — owner, 13.12.2026: „პირობითად დაწერე … ახლა რამე შეავსე“. What was done with each partner is
+ * INVENTED until he says it; not drawn by a production build (SHOW_DEMO), where a card shows the name, country and
+ * field only.
+ */
+const PARTNER_PROJECTS_DEMO: Record<string, Bilingual> = {
+  UNStudio: bi('მრავალფუნქციური კომპლექსის საინჟინრო სისტემები, თბილისი', 'Building services of a mixed-use complex, Tbilisi'),
+  'Tetra Tech': bi('საერთაშორისო პროექტის ტექნიკური ზედამხედველობა', 'Technical supervision on an international project'),
+  'JP Molyneux Studio': bi('ინტერიერის პროექტის საინჟინრო ქსელები', 'Building services for an interiors project'),
+  'TÜV SÜD': bi('სისტემების გამოცდა და ჩაბარება', 'Testing and handover of the systems')
+};
+
+export const PARTNERS: readonly Partner[] = PARTNER_LIST.map((partner) =>
+  SHOW_DEMO && PARTNER_PROJECTS_DEMO[partner.name] ? {...partner, project: PARTNER_PROJECTS_DEMO[partner.name]} : partner
+);
 
 /* ---------------------------------------------------------------- gallery */
 
@@ -853,6 +959,8 @@ export const NAV_LINKS: ReadonlyArray<{href: string; label: Bilingual | string}>
   {href: '#expertise', label: bi('მიმართულებები', 'Expertise')},
   ...(RECOMMENDATIONS.length > 0 ? [{href: '#recommendations', label: RECOMMENDATIONS_COPY.heading}] : []),
   {href: '#sazeo', label: 'Sazeo'},
+  ...(topObjects(WORK_ROWS).length > 0 ? [{href: '#top', label: TOP_COPY.nav}] : []),
+  ...(PARTNERS.length > 0 ? [{href: '#partners', label: PARTNERS_COPY.nav}] : []),
   ...(GALLERY_ITEMS.length > 0 ? [{href: '#gallery', label: GALLERY_COPY.nav}] : []),
   ...(AWARD_ITEMS.length > 0 ? [{href: '#awards', label: bi('ჯილდოები', 'Awards')}] : []),
   {href: '#contact', label: bi('კონტაქტი', 'Contact')}

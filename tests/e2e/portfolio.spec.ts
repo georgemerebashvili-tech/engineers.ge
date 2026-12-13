@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {expect, test, type Locator, type Page} from '@playwright/test';
-import {GALLERY_ITEMS, RECOMMENDATIONS, WORK_ROWS} from '../../app/georgemerebashvili/content';
+import {GALLERY_ITEMS, PARTNERS, RECOMMENDATIONS, WORK_ROWS} from '../../app/georgemerebashvili/content';
 
 /**
  * /georgemerebashvili — the owner's portfolio page (ported from his ChatGPT design), and the
@@ -265,8 +265,8 @@ test.describe('portfolio page', () => {
   });
 
   test('no dialog the page can open carries placeholder text, in Georgian or English', async ({page}) => {
-    // 4 focus areas + 6 rows' centre cards + the gallery's stories, opened and closed in both languages
-    test.setTimeout(180_000);
+    // 4 focus areas + 6 rows' centre cards + the gallery's stories + the top 10, opened and closed in both languages
+    test.setTimeout(240_000);
     await openPortfolio(page);
     await expect(page.getByTestId('story-title')).toBeVisible();
     const card = page.locator('#storyCard');
@@ -303,6 +303,10 @@ test.describe('portfolio page', () => {
       const stories = page.locator('#gallery button[title]');
       expect(await stories.count(), `gallery stories in ${language}`).toBe(GALLERY_ITEMS.length);
       for (let index = 0; index < GALLERY_ITEMS.length; index++) await scan(stories.nth(index));
+      // every building of the top 10
+      const tops = page.locator('#top button');
+      expect(await tops.count(), `top 10 in ${language}`).toBe(10);
+      for (let index = 0; index < 10; index++) await scan(tops.nth(index));
     }
   });
 
@@ -317,6 +321,8 @@ test.describe('portfolio page', () => {
       'მიმართულებები',
       'რეკომენდაციები',
       'Sazeo',
+      'ტოპ 10',
+      'პარტნიორები',
       'გალერეა',
       'კონტაქტი'
     ]);
@@ -334,6 +340,8 @@ test.describe('portfolio page', () => {
       'Expertise',
       'Recommendations',
       'Sazeo',
+      'Top 10',
+      'Partners',
       'Gallery',
       'Contact'
     ]);
@@ -1087,7 +1095,9 @@ test.describe('the career in numbers under the company cards', () => {
         cardWidths: [...new Set(cards.map((card) => round(card.width)))],
         cardHeights: [...new Set(cards.map((card) => round(card.height)))],
         tileLefts: tiles.map((tile) => round(tile.left)),
-        cardLefts: cards.map((card) => round(card.left)),
+        // the two rows start and end together
+        rowStarts: [round(tiles[0].left), round(cards[0].left)],
+        rowEnds: [round(tiles[tiles.length - 1].right), round(cards[cards.length - 1].right)],
         gaps: [...new Set(tiles.slice(1).map((tile, index) => round(tile.left - tiles[index].right)))],
         belowCards: round(tiles[0].top - cards[0].bottom),
         // „alignment left“: the row starts where the hero's name does
@@ -1111,25 +1121,27 @@ test.describe('the career in numbers under the company cards', () => {
     await expect(page.getByRole('navigation', {name: 'მთავარი მენიუ'}).getByRole('button')).toHaveCount(0);
   });
 
-  for (const [width, height, tile] of [
-    [1512, 744, 136],
-    [1440, 900, 128],
-    [1280, 720, 112]
+  for (const [width, height] of [
+    [1512, 744],
+    [1440, 900],
+    [1280, 720]
   ] as const) {
-    test(`${width}x${height}: tiles and company cards are one size, ${tile}px, on the same columns from the left`, async ({page}) => {
+    test(`${width}x${height}: five equal cards and six equal tiles make two rows of one length, from the left`, async ({page}) => {
       await page.setViewportSize({width, height});
       await openPortfolio(page);
       const layout = await tileLayout(page);
-      expect(layout.tileWidths).toEqual([tile]);
-      expect(layout.cardWidths).toEqual([tile]);
-      // every size and gap a multiple of 8
-      expect(layout.tileHeights).toEqual([40]);
+      // 5 × 136 + 4 × 8 = 6 × 112 + 5 × 8 = 712: every size and gap a multiple of 8
+      expect(layout.cardWidths).toEqual([136]);
+      expect(layout.tileWidths).toEqual([112]);
       expect(layout.cardHeights).toEqual([88]);
+      expect(layout.tileHeights).toEqual([40]);
       expect(layout.gaps).toEqual([8]);
       expect(layout.belowCards).toBe(8);
-      // the five cards stand on the first five tiles' columns, the row starts at the copy's left edge
-      expect(layout.cardLefts).toEqual(layout.tileLefts.slice(0, 5));
-      expect(layout.tileLefts[0]).toBe(layout.nameLeft);
+      expect(layout.rowStarts[0]).toBe(layout.rowStarts[1]);
+      expect(layout.rowEnds[0]).toBe(layout.rowEnds[1]);
+      expect(layout.rowEnds[0] - layout.rowStarts[0]).toBeCloseTo(712, 1);
+      // „alignment left“: the rows start where the hero's name does
+      expect(layout.rowStarts[0]).toBe(layout.nameLeft);
       expect(layout).toMatchObject({inHero: true, cut: 0, scrolls: false});
     });
   }
@@ -1169,6 +1181,82 @@ test.describe('the career in numbers on a phone', () => {
     expect(new Set(tiles.map((tile) => Math.round(tile.width))).size).toBe(1);
     expect(tiles.every((tile) => tile.left >= 0 && tile.right <= 390)).toBe(true);
   });
+});
+
+/**
+ * Owner, 13.12.2026: „ტოპ 10 ობიექტი საქართველოში … სექციაც გააკეთე“. The ranking is worked out here from the works
+ * with code of this file's own: one entry per building, its largest area, largest first (older first at equal area).
+ */
+test.describe('the top 10 buildings', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  const expected = () => {
+    const buildings = new Map<string, {name: string; area: number; first: number}>();
+    for (const row of WORK_ROWS) {
+      if (row.key === 'manufacturing' || row.key === 'misc') continue;
+      for (const card of row.cards) {
+        if (card.area === undefined) continue;
+        const name = card.place ? `${card.object.ka}, ${card.place.ka}` : card.object.ka;
+        const known = buildings.get(name);
+        buildings.set(name, {name, area: Math.max(known?.area ?? 0, card.area), first: Math.min(known?.first ?? Infinity, card.year)});
+      }
+    }
+    return [...buildings.values()].sort((a, b) => b.area - a.area || a.first - b.first).slice(0, 10);
+  };
+
+  test('ten buildings, largest first, each with its rank, area and what was done; the viewer browses all ten', async ({page}) => {
+    await openPortfolio(page);
+    const section = page.locator('#top');
+    await expect(section.getByRole('heading', {level: 2})).toHaveText('ტოპ 10 ობიექტი საქართველოში');
+    const top = expected();
+    const m2 = (value: number) => `${value.toLocaleString('en-US').split(',').join('\u00a0')} მ²`;
+    await expect(section.locator('li strong')).toHaveText(top.map((item) => item.name));
+    await expect(section.locator('li')).toHaveText(top.map((item, index) => new RegExp(`^${String(index + 1).padStart(2, '0')}${item.name}${m2(item.area)}`)));
+
+    const cards = section.locator('button');
+    await cards.first().scrollIntoViewIfNeeded();
+    await cards.first().click();
+    const dialog = portfolioDialog(page);
+    await expect(dialog.locator('h2')).toHaveText(top[0].name);
+    await expect(dialog.locator('dl')).toContainText(`ფართი${m2(top[0].area)}`);
+    await expect(dialog.locator('button[aria-label*=" / 10"]')).toHaveCount(10);
+    await page.keyboard.press('ArrowLeft');
+    await expect(dialog.locator('h2')).toHaveText(top[9].name);
+    await page.keyboard.press('Escape');
+    await expect(cards.first()).toBeFocused();
+  });
+});
+
+/** Owner, 13.12.2026: „უცხოელებთან კოლაბორაცია“ — „unstudio, tetratech, molinouxstudio, tuv sud“. */
+test.describe('international partners', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  test('four partners, each with its country and field, in one row', async ({page}) => {
+    await openPortfolio(page);
+    const cards = page.locator('#partners li');
+    await expect(cards.locator('strong')).toHaveText(['UNStudio', 'Tetra Tech', 'JP Molyneux Studio', 'TÜV SÜD']);
+    await expect(cards.nth(0)).toContainText('ნიდერლანდები · არქიტექტურა');
+    await expect(cards.nth(3)).toContainText('გერმანია · ტესტირება და სერტიფიცირება');
+    const tops = await cards.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    expect(PARTNERS).toHaveLength(4);
+  });
+});
+
+/** Nine menu links did not fit and pushed the page 140px wider than a 960px window (13.12.2026). */
+test.describe('the menu with nine links', () => {
+  for (const width of [1512, 1280, 1100, 960]) {
+    test(`${width}px: the page does not scroll sideways${width >= 1280 ? ' and every link is in view' : ''}`, async ({page}) => {
+      await page.setViewportSize({width, height: 800});
+      await openPortfolio(page);
+      const menu = await page.evaluate(() => {
+        const nav = document.querySelector('header nav')!;
+        return {pageX: document.documentElement.scrollWidth - innerWidth, hidden: nav.scrollWidth - nav.clientWidth};
+      });
+      expect(menu.pageX).toBe(0);
+      if (width >= 1280) expect(menu.hidden).toBe(0);
+    });
+  }
 });
 
 /** Owner, 13.12.2026: „ფოტოგალერეა … სადაც დავწერთ წელი, სად ვართ და რას ვაკეთებთ“, then „ფოტოგალერეა … დაამატე“. */
@@ -1291,7 +1379,8 @@ test.describe('home page badge', () => {
 /**
  * The invented stories and recommendations show the owner a layout; they must never reach the site (owner,
  * 27.11.2026: nothing invented on the page). Next.js fixes NODE_ENV per build, so content.ts is loaded here under
- * both values. This covers the data switch (SHOW_DEMO), not a built bundle; the work cards' demo is not covered.
+ * both values. This covers the data switch (SHOW_DEMO), not a built bundle; the work cards' demo (and the top 10
+ * worked out from it) is not covered: it is replaced with the real works before an upload.
  */
 test.describe('demo content', () => {
   const load = (nodeEnv: 'production' | 'development') =>
@@ -1302,15 +1391,21 @@ test.describe('demo content', () => {
           '--input-type=module',
           '-e',
           "import {createJiti} from 'jiti'; const c = await createJiti(process.cwd() + '/').import('./app/georgemerebashvili/content.ts');" +
-            ' console.log(JSON.stringify({recommendations: c.RECOMMENDATIONS.length, gallery: c.GALLERY_ITEMS.length, nav: c.NAV_LINKS.map((link) => link.href)}));'
+            ' console.log(JSON.stringify({recommendations: c.RECOMMENDATIONS.length, gallery: c.GALLERY_ITEMS.length,' +
+            ' partnerProjects: c.PARTNERS.filter((partner) => partner.project).length, nav: c.NAV_LINKS.map((link) => link.href)}));'
         ],
         {env: {...process.env, NODE_ENV: nodeEnv}}
       ).toString()
     );
 
-  test('a production build draws no invented story or recommendation, and links neither section', () => {
-    expect(load('production')).toEqual({recommendations: 0, gallery: 0, nav: ['#home', '#timeline', '#expertise', '#sazeo', '#contact']});
-    // the healthy control: the dev server draws both
-    expect(load('development')).toMatchObject({recommendations: RECOMMENDATIONS.length, gallery: GALLERY_ITEMS.length});
+  test('a production build draws no invented story, recommendation or partner project, and links neither section', () => {
+    expect(load('production')).toEqual({
+      recommendations: 0,
+      gallery: 0,
+      partnerProjects: 0,
+      nav: ['#home', '#timeline', '#expertise', '#sazeo', '#top', '#partners', '#contact']
+    });
+    // the healthy control: the dev server draws them
+    expect(load('development')).toMatchObject({recommendations: RECOMMENDATIONS.length, gallery: GALLERY_ITEMS.length, partnerProjects: 4});
   });
 });
