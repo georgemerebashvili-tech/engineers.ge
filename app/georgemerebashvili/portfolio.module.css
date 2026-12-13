@@ -1041,3 +1041,11 @@
   .root .timelineTitle { margin-bottom: 12px; }
   .root :global(#timeline) .yearNavigation { position: sticky; top: var(--top-h, 52px); z-index: 30; margin-bottom: 14px; }
 }
+
+/* ---- Owner revision 13.12.2026: „ეს იკონი ასიმეტრიულია“ — the round prev/next arrows sit in the centre ----
+ * The ‹ › characters were placed by font metrics and sat 4px below the centre of the 39px row buttons. They are
+ * a centred 16px path now (chevron.tsx), and the buttons centre it on both axes. */
+.root .expertiseNav,
+.root .yearSide,
+.root .galleryControls button { display: grid; place-items: center; padding: 0; }
+.root .chevron { display: block; width: 16px; height: 16px; }

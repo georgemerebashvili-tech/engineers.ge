@@ -713,6 +713,40 @@ test.describe('the sixth row', () => {
   });
 });
 
+/** Owner, 13.12.2026: „ეს იკონი ასიმეტრიულია“ — the ‹ › characters sat 3-4px below the centre of their circles. */
+test.describe('the round arrow buttons', () => {
+  test('draw their arrow in the centre of the circle', async ({page}) => {
+    await openPortfolio(page);
+    const offsets = await page.evaluate(() =>
+      [...document.querySelectorAll(
+        ['წინა სლაიდი', 'შემდეგი სლაიდი', 'წინა წელი', 'შემდეგი წელი'].map((name) => `#timeline button[aria-label="${name}"]`).join(', ')
+      )].map((button) => {
+        const path = button.querySelector('svg path') as SVGPathElement | null;
+        if (!path) return {label: button.getAttribute('aria-label'), dx: Infinity, dy: Infinity};
+        // the drawn box: the path's own box, grown by half the stroke, in screen pixels
+        const box = path.getBBox();
+        const matrix = path.getScreenCTM()!;
+        const half = parseFloat(getComputedStyle(path).strokeWidth) / 2;
+        const inkX = matrix.e + (box.x + box.width / 2) * matrix.a;
+        const inkY = matrix.f + (box.y + box.height / 2) * matrix.d;
+        const circle = button.getBoundingClientRect();
+        return {
+          label: button.getAttribute('aria-label'),
+          dx: inkX - (circle.left + circle.width / 2),
+          dy: inkY - (circle.top + circle.height / 2),
+          inkHeight: (box.height + 2 * half) * matrix.d
+        };
+      })
+    );
+    // 6 rows x 2 arrows + the year strip's 2
+    expect(offsets).toHaveLength(14);
+    for (const offset of offsets) {
+      expect(Math.abs(offset.dx), String(offset.label)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(offset.dy), String(offset.label)).toBeLessThanOrEqual(0.5);
+    }
+  });
+});
+
 test.describe('home page badge', () => {
   test('the storyabout.me badge links to the portfolio', async ({page}) => {
     await page.goto('/');

@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import {useEffect, useRef, type ReactNode} from 'react';
 import {MILESTONES, TIMELINE_COPY, YEAR_VALUES, pick, type Lang, type MilestoneIcon} from './content';
 import {smoothBehavior} from './motion';
+import {Chevron} from './chevron';
 import styles from './portfolio.module.css';
 
 const GLYPHS: Record<MilestoneIcon, ReactNode> = {
@@ -102,7 +103,7 @@ export function YearStrip({year, lang, onChange}: {year: number; lang: Lang; onC
       }}
     >
       <button type="button" className={styles.yearSide} aria-label={pick(TIMELINE_COPY.prevYear, lang)} onClick={() => move(-1)}>
-        ‹
+        <Chevron direction="left" />
       </button>
       <div
         ref={viewportRef}
@@ -148,7 +149,7 @@ export function YearStrip({year, lang, onChange}: {year: number; lang: Lang; onC
         </div>
       </div>
       <button type="button" className={styles.yearSide} aria-label={pick(TIMELINE_COPY.nextYear, lang)} onClick={() => move(1)}>
-        ›
+        <Chevron direction="right" />
       </button>
     </div>
   );

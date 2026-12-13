@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import {useEffect, useRef, useState} from 'react';
 import {EXPERTISE_COPY, EXPERTISE_ITEMS, MISC_ROW, pick, type Bilingual, type ExpertiseItem, type Lang} from './content';
 import type {OpenModalHandler} from './detail-modal';
+import {Chevron} from './chevron';
 import styles from './portfolio.module.css';
 
 /** Every row is a five-card composition: the design's five directions, and the owner's sixth row (13.12.2026). */
@@ -64,7 +65,7 @@ function ExpertiseRow({
       </div>
       <div className={styles.expertiseCarousel}>
         <button type="button" className={styles.expertiseNav} aria-label={pick(EXPERTISE_COPY.prevSlide, lang)} onClick={() => step(-1)}>
-          ‹
+          <Chevron direction="left" />
         </button>
         <div
           className={styles.expertiseStage}
@@ -134,7 +135,7 @@ function ExpertiseRow({
           </div>
         </div>
         <button type="button" className={styles.expertiseNav} aria-label={pick(EXPERTISE_COPY.nextSlide, lang)} onClick={() => step(1)}>
-          ›
+          <Chevron direction="right" />
         </button>
       </div>
       <div className={styles.expertiseDots}>

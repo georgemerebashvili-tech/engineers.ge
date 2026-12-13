@@ -5,6 +5,7 @@ import {useRef} from 'react';
 import {GALLERY_COPY, GALLERY_ITEMS, pick, resolveText, type Lang} from './content';
 import type {OpenModalHandler} from './detail-modal';
 import {smoothBehavior} from './motion';
+import {Chevron} from './chevron';
 import styles from './portfolio.module.css';
 
 const SCROLL_STEP = 380;
@@ -59,10 +60,10 @@ export function Gallery({lang, onOpenModal}: {lang: Lang; onOpenModal: OpenModal
         </div>
         <div className={styles.galleryControls}>
           <button type="button" aria-label={pick(GALLERY_COPY.back, lang)} onClick={() => scroll(-SCROLL_STEP)}>
-            ‹
+            <Chevron direction="left" />
           </button>
           <button type="button" aria-label={pick(GALLERY_COPY.forward, lang)} onClick={() => scroll(SCROLL_STEP)}>
-            ›
+            <Chevron direction="right" />
           </button>
         </div>
       </div>
