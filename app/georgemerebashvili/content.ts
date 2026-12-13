@@ -655,8 +655,9 @@ export const topObjects = (rows: typeof WORK_ROWS, count = 10): TopObject[] => {
 };
 
 export const TOP_COPY = {
-  heading: (count: number) => bi(`ტოპ ${count} ობიექტი საქართველოში`, `Top ${count} projects in Georgia`),
-  nav: bi('ტოპ 10', 'Top 10'),
+  // owner, 13.12.2026: „TOP 10“ — the heading renamed (it was „ტოპ 10 ობიექტი საქართველოში“), the menu with it
+  heading: (count: number) => bi(`TOP ${count}`, `TOP ${count}`),
+  nav: bi('TOP 10', 'TOP 10'),
   ranked: bi('დალაგებულია ფართის მიხედვით', 'Ranked by floor area'),
   year: bi('წელი', 'Year'),
   openObject: bi('გახსენით ობიექტი', 'Open project')
@@ -1008,10 +1009,11 @@ export const NAV_LINKS: ReadonlyArray<{href: string; label: Bilingual | string}>
   {href: '#timeline', label: bi('თაიმლაინი', 'Timeline')},
   {href: '#expertise', label: bi('მიმართულებები', 'Expertise')},
   ...(RECOMMENDATIONS.length > 0 ? [{href: '#recommendations', label: RECOMMENDATIONS_COPY.heading}] : []),
-  {href: '#sazeo', label: 'Sazeo'},
   ...(topObjects(WORK_ROWS).length > 0 ? [{href: '#top', label: TOP_COPY.nav}] : []),
   ...(PARTNERS.length > 0 ? [{href: '#partners', label: PARTNERS_COPY.nav}] : []),
   ...(GALLERY_ITEMS.length > 0 ? [{href: '#gallery', label: GALLERY_COPY.nav}] : []),
+  // owner, 13.12.2026: „ეს ჩაიტანე ბოლოში“ — Sazeo is the last section before the contact
+  {href: '#sazeo', label: 'Sazeo'},
   ...(AWARD_ITEMS.length > 0 ? [{href: '#awards', label: bi('ჯილდოები', 'Awards')}] : []),
   {href: '#contact', label: bi('კონტაქტი', 'Contact')}
 ];

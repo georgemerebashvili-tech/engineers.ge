@@ -47,6 +47,16 @@ const openPortfolio = async (page: Page) => {
   return response;
 };
 
+/**
+ * Waits until the page stops scrolling and returns where it stopped. A smooth scroll still running is cut short by
+ * the scroll Playwright makes before a click on the sticky header, which leaves the page where it was cut.
+ */
+const settle = async (page: Page) => {
+  let last = -1;
+  await expect.poll(async () => last === (last = await page.evaluate(() => Math.round(window.scrollY))), {intervals: [200]}).toBe(true);
+  return last;
+};
+
 /** The portfolio's own dialog: the cookie banner is a role="dialog" too, but it has an aria-label, not an aria-labelledby. */
 const portfolioDialog = (page: Page) => page.locator('[role="dialog"][aria-labelledby]');
 
@@ -253,7 +263,7 @@ test.describe('portfolio page', () => {
     expect(await attributeText(page)).not.toMatch(PLACEHOLDERS);
 
     await page.getByRole('button', {name: 'EN', exact: true}).click();
-    await expect(page.getByRole('link', {name: 'Timeline'})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Timeline', exact: true})).toBeVisible();
     for (const {year} of YEARS) {
       await yearButton(page, year).click();
       expect(await page.locator('#storyCard').innerText()).not.toMatch(PLACEHOLDERS);
@@ -315,15 +325,16 @@ test.describe('portfolio page', () => {
     await expect(page.locator('#awards')).toHaveCount(0);
     await expect(page.locator('a[href="#awards"]')).toHaveCount(0);
     const nav = page.getByRole('navigation', {name: 'მთავარი მენიუ'});
-    await expect(nav.getByRole('link')).toHaveText([
+    await expect(nav.locator('a')).toHaveText([
       'მთავარი',
       'თაიმლაინი',
       'მიმართულებები',
       'რეკომენდაციები',
-      'Sazeo',
-      'ტოპ 10',
+      'TOP 10',
       'პარტნიორები',
       'გალერეა',
+      // owner, 13.12.2026: „ეს ჩაიტანე ბოლოში“
+      'Sazeo',
       'კონტაქტი'
     ]);
     // each link's target exists, and the targets come down the page in the menu's order
@@ -334,15 +345,15 @@ test.describe('portfolio page', () => {
     expect(inOrder).toBe(true);
 
     await page.getByRole('button', {name: 'EN', exact: true}).click();
-    await expect(page.getByRole('navigation', {name: 'Main menu'}).getByRole('link')).toHaveText([
+    await expect(page.getByRole('navigation', {name: 'Main menu'}).locator('a')).toHaveText([
       'Home',
       'Timeline',
       'Expertise',
       'Recommendations',
-      'Sazeo',
-      'Top 10',
+      'TOP 10',
       'Partners',
       'Gallery',
+      'Sazeo',
       'Contact'
     ]);
   });
@@ -399,23 +410,23 @@ test.describe('portfolio page', () => {
     // `lang` is the site's own locale cookie (i18n/routing.ts), written by the nav's language switch
     await context.addCookies([{name: 'lang', value: 'en', url: baseURL ?? 'http://localhost:3001'}]);
     await openPortfolio(page);
-    await expect(page.getByRole('link', {name: 'Timeline'})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Timeline', exact: true})).toBeVisible();
     await expect(page.getByRole('button', {name: 'EN', exact: true})).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 
   test('the EN toggle switches the page language', async ({page}) => {
     await openPortfolio(page);
-    await expect(page.getByRole('link', {name: 'თაიმლაინი'})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'თაიმლაინი', exact: true})).toBeVisible();
 
     await page.getByRole('button', {name: 'EN', exact: true}).click();
-    await expect(page.getByRole('link', {name: 'Timeline'})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Timeline', exact: true})).toBeVisible();
     await expect(page.getByRole('heading', {level: 1})).toHaveText(/Giorgi\s*Merebashvili/);
     await expect(page.getByRole('button', {name: 'EN', exact: true})).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
     await page.getByRole('button', {name: 'ქარ', exact: true}).click();
-    await expect(page.getByRole('link', {name: 'თაიმლაინი'})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'თაიმლაინი', exact: true})).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ka');
   });
 
@@ -718,9 +729,68 @@ test.describe('the year strip stays under the header while the timeline scrolls'
     expect((await pinState(page)).upper.pinned).toBe(false);
   });
 
+  // owner, 13.12.2026: „თაიმლაინი მაინც რომ არ დაიმალოს და სულ ჩანდეს, სანამ ამ ღილაკს არ დააჭერ“
+  test('the row stays pinned over the whole page and nothing under it moves; „თაიმლაინი“ lets it go and pins it again', async ({page}) => {
+    await openPortfolio(page);
+    const pageY = (selector: string) => page.evaluate((selector) => Math.round(document.querySelector(selector)!.getBoundingClientRect().top + window.scrollY), selector);
+    const atTop = async () => {
+      const state = await pinState(page);
+      return state.upper.pinned && Math.abs(state.upper.top - state.header.bottom) <= 1;
+    };
+    const held = () => page.evaluate(() => document.querySelector('#timeline > div')!.hasAttribute('data-held'));
+    const contact = await pageY('#contact');
+    const story = page.locator('#timeline > div').nth(2);
+    const storyGap = async () => {
+      const [box, state] = await Promise.all([story.boundingBox(), pinState(page)]);
+      return box === null ? NaN : Math.round(box.y - state.upper.bottom);
+    };
+    // how the year's story stands under the row in the page's own layout
+    const gap = await storyGap();
+    const toggle = page.getByRole('button', {name: 'თაიმლაინი', exact: true});
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    for (const target of ['#expertise', '#recommendations', '#partners', '#contact']) {
+      await page.evaluate((target) => document.querySelector(target)!.scrollIntoView({block: 'start', behavior: 'instant'}), target);
+      await expect.poll(atTop).toBe(true);
+    }
+    expect(await held()).toBe(true);
+    // held fixed past the timeline's end, it leaves its place to a placeholder: the page below does not move
+    expect(await pageY('#contact')).toBe(contact);
+
+    // „თაიმლაინი“ lets it go: it stays in the timeline, far above; the page does not move
+    const y = await settle(page);
+    const box = (await toggle.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(async () => (await pinState(page)).upper.bottom < 0).toBe(true);
+    expect(await held()).toBe(false);
+    expect((await pinState(page)).upper.pinned).toBe(false);
+    expect(await pageY('#contact')).toBe(contact);
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(y);
+
+    // and pins it again, right where the reader is
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(atTop).toBe(true);
+    expect(await pageY('#contact')).toBe(contact);
+
+    // a year picked there shows its story: the page goes back up until the story stands under the pinned row as it
+    // does when the timeline is read from its start
+    await yearButton(page, 1992).click();
+    await expect(page.getByTestId('story-title')).toHaveText('სკოლა');
+    await expect.poll(atTop).toBe(true);
+    await expect.poll(storyGap).toBe(gap);
+
+    // back at the top of the page the row stands in its own place again
+    await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+    await expect.poll(async () => (await pinState(page)).upper.pinned).toBe(false);
+    expect(await held()).toBe(false);
+  });
+
   test('a row chosen from the directions menu lands below the pinned row, not under it', async ({page}) => {
     await openPortfolio(page);
     await page.locator('a[href="#expertise"]').click();
+    await settle(page);
     await page.locator('header').getByRole('button', {name: '01 / 06 · პროექტირება'}).click();
     const firstLabel = page.locator('#expertise > section').first().locator('div').first();
     await expect
@@ -793,6 +863,21 @@ test.describe('the year strip on a phone', () => {
     expect(Math.abs(state.strip.top - state.header.bottom)).toBeLessThanOrEqual(1);
     expect(state.strip.pinned).toBe(true);
     expect(state.title.bottom).toBeLessThanOrEqual(state.header.bottom);
+  });
+
+  test('the strip stays pinned over the whole page, the page under it does not move', async ({page}) => {
+    await openPortfolio(page);
+    const pageY = () => page.evaluate(() => Math.round(document.getElementById('contact')!.getBoundingClientRect().top + window.scrollY));
+    const contact = await pageY();
+    await page.evaluate(() => document.getElementById('contact')!.scrollIntoView({block: 'start', behavior: 'instant'}));
+    await expect
+      .poll(async () => {
+        const state = await pinState(page);
+        return state.strip.pinned && Math.abs(state.strip.top - state.header.bottom) <= 1;
+      })
+      .toBe(true);
+    expect(await page.evaluate(() => document.querySelector('#timeline > div')!.lastElementChild!.hasAttribute('data-held'))).toBe(true);
+    expect(await pageY()).toBe(contact);
   });
 });
 
@@ -1122,7 +1207,10 @@ test.describe('the career in numbers under the company cards', () => {
     await expect(tiles.locator('svg')).toHaveCount(6);
     const works = WORK_ROWS.reduce((sum, row) => sum + row.cards.length, 0);
     await expect(page.getByTestId('hero-stats')).toHaveAttribute('title', `დათვლილია ამ გვერდზე ჩატვირთული ${works} სამუშაოდან`);
-    await expect(page.getByRole('navigation', {name: 'მთავარი მენიუ'}).getByRole('button')).toHaveCount(0);
+    // the menu's only button is the „თაიმლაინი“ toggle, and it draws no icon
+    const nav = page.getByRole('navigation', {name: 'მთავარი მენიუ'});
+    await expect(nav.getByRole('button')).toHaveText(['თაიმლაინი']);
+    await expect(nav.locator('svg')).toHaveCount(0);
   });
 
   for (const [width, height] of [
@@ -1211,7 +1299,8 @@ test.describe('the top 10 buildings', () => {
   test('ten buildings, largest first, each with its rank, area and what was done; the viewer browses all ten', async ({page}) => {
     await openPortfolio(page);
     const section = page.locator('#top');
-    await expect(section.getByRole('heading', {level: 2})).toHaveText('ტოპ 10 ობიექტი საქართველოში');
+    // owner, 13.12.2026: „TOP 10“
+    await expect(section.getByRole('heading', {level: 2})).toHaveText('TOP 10');
     const top = expected();
     const m2 = (value: number) => `${value.toLocaleString('en-US').split(',').join('\u00a0')} მ²`;
     await expect(section.locator('li strong')).toHaveText(top.map((item) => item.name));
@@ -1315,10 +1404,12 @@ test.describe('the photo gallery', () => {
 test.describe('recommendations', () => {
   test.use({viewport: {width: 1512, height: 744}});
 
-  test('stand between the works and Sazeo, each quote signed', async ({page}) => {
+  test('come right after the works, each quote signed; Sazeo closes the page before the contact', async ({page}) => {
     await openPortfolio(page);
     const ids = await page.evaluate(() => Array.from(document.querySelectorAll('main > section[id]')).map((section) => section.id));
-    expect(ids.slice(ids.indexOf('timeline'), ids.indexOf('timeline') + 3)).toEqual(['timeline', 'recommendations', 'sazeo']);
+    expect(ids.slice(ids.indexOf('timeline'), ids.indexOf('timeline') + 3)).toEqual(['timeline', 'recommendations', 'top']);
+    // owner, 13.12.2026: „ეს ჩაიტანე ბოლოში“
+    expect(ids.slice(-2)).toEqual(['sazeo', 'contact']);
 
     const quotes = page.locator('#recommendations figure');
     await expect(quotes).toHaveCount(RECOMMENDATIONS.length);
@@ -1375,33 +1466,58 @@ test.describe('the section menu under the header', () => {
   test.use({viewport: {width: 1512, height: 744}});
 
   const bar = (page: Page) => page.locator('header [role="group"]');
+  const menuLink = (page: Page, name: string) => page.getByRole('navigation', {name: 'მთავარი მენიუ'}).getByRole('link', {name, exact: true});
   const barState = (page: Page) =>
     bar(page).evaluate((element) => ({
       open: element.hasAttribute('data-open'),
       seen: getComputedStyle(element).visibility === 'visible',
       underHeader: Math.abs(element.getBoundingClientRect().top - element.parentElement!.getBoundingClientRect().bottom) <= 1
     }));
+  /** Opens the link's bar unless it already shows it and chooses a part: the bar stays unrolled, the part marked. */
   const choose = async (page: Page, link: string, choice: string) => {
-    await page.getByRole('navigation', {name: 'მთავარი მენიუ'}).getByRole('link', {name: link}).click();
-    await bar(page).getByRole('button', {name: choice, exact: true}).click();
-    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
+    if ((await menuLink(page, link).getAttribute('aria-expanded')) !== 'true') await menuLink(page, link).click();
+    await settle(page);
+    const button = bar(page).getByRole('button', {name: choice, exact: true});
+    await button.click();
+    await expect(button).toHaveAttribute('aria-current', 'true');
+    await expect(bar(page).locator('[aria-current]')).toHaveCount(1);
+    await expect.poll(() => barState(page)).toEqual({open: true, seen: true, underHeader: true});
   };
-  /** How far below the header a card or section stands once the scroll is over. */
-  const belowHeader = (page: Page, selector: string) =>
-    page.evaluate((selector) => Math.round(document.querySelector(selector)!.getBoundingClientRect().top - document.querySelector('header')!.getBoundingClientRect().bottom), selector);
+  /** How far below the pinned year row a card or section stands once the scroll is over (NaN while it is not pinned). */
+  const belowRow = (page: Page, selector: string) =>
+    page.evaluate((selector) => {
+      const upper = document.querySelector('#timeline > div')!;
+      return upper.hasAttribute('data-pinned') ? Math.round(document.querySelector(selector)!.getBoundingClientRect().top - upper.getBoundingClientRect().bottom) : NaN;
+    }, selector);
+  /** The pinned year row's top edge against the bar's and the header's bottom edges. */
+  const pinnedRow = (page: Page) =>
+    page.evaluate(() => {
+      const upper = document.querySelector('#timeline > div')!;
+      return {
+        pinned: upper.hasAttribute('data-pinned'),
+        top: Math.round(upper.getBoundingClientRect().top),
+        bar: Math.round(document.querySelector('header [role="group"]')!.getBoundingClientRect().bottom),
+        header: Math.round(document.querySelector('header')!.getBoundingClientRect().bottom)
+      };
+    });
 
-  test('„მიმართულებები“ unrolls a blue bar of the six rows; a row rolls it up and scrolls the page to it', async ({page}) => {
+  test('„მიმართულებები“ unrolls a blue bar of the six rows; a row scrolls the page to it and the bar stays, the year row pinned under it', async ({page}) => {
     await openPortfolio(page);
-    const link = page.getByRole('link', {name: 'მიმართულებები'});
+    const link = menuLink(page, 'მიმართულებები');
     await link.click();
     await expect(link).toHaveAttribute('aria-expanded', 'true');
     await expect.poll(() => barState(page)).toEqual({open: true, seen: true, underHeader: true});
     const rows = WORK_ROWS.filter((row) => row.cards.length > 0);
-    await expect(bar(page).getByRole('button')).toHaveText(rows.map((row, index) => `0${index + 1} / 0${rows.length} · ${row.title.ka}`));
+    await expect(bar(page).getByRole('button', {name: /\//})).toHaveText(rows.map((row, index) => `0${index + 1} / 0${rows.length} · ${row.title.ka}`));
 
-    await bar(page).getByRole('button', {name: '02 / 06 · წარმოება'}).click();
-    await expect(link).toHaveAttribute('aria-expanded', 'false');
-    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
+    // owner: „ან გათიშვის ღილაკს ან იგივე მენიუს ტექსტს“ — choosing a row does not roll the bar up
+    await choose(page, 'მიმართულებები', '02 / 06 · წარმოება');
+    await expect(link).toHaveAttribute('aria-expanded', 'true');
+    // the year row pins under the bar, not under the header it would be hidden by
+    await expect.poll(async () => {
+      const row = await pinnedRow(page);
+      return row.pinned && row.top === row.bar;
+    }).toBe(true);
     // the row's label stands 16–40px under the pinned year row
     const label = page.locator('#works-manufacturing > div').first();
     await expect
@@ -1410,23 +1526,96 @@ test.describe('the section menu under the header', () => {
         return state.upper.pinned && box !== null && box.y - state.upper.bottom >= 16 && box.y - state.upper.bottom <= 40;
       })
       .toBe(true);
+
+    // another row: the mark moves to it
+    await choose(page, 'მიმართულებები', `04 / 06 · ${rows[3].title.ka}`);
+    await expect(page.locator(`#works-${rows[3].key} > div`).first()).toBeInViewport();
+
+    // the link again rolls it up, and the year row slides back under the header, still pinned
+    await link.click();
+    await expect(link).toHaveAttribute('aria-expanded', 'false');
+    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
+    await expect.poll(async () => {
+      const row = await pinnedRow(page);
+      return row.pinned && Math.abs(row.top - row.header) <= 1;
+    }).toBe(true);
   });
 
-  test('the timeline\'s menu picks a year, the top 10\'s, the gallery\'s and the recommendations\' bring their card into view', async ({page}) => {
-    await openPortfolio(page);
-    await choose(page, 'თაიმლაინი', '1992');
-    await expect(page.getByTestId('story-title')).toHaveText('სკოლა');
-    await expect.poll(() => belowHeader(page, '#timeline')).toBe(0);
+  /**
+   * A mouse click where the link is: locator.click() first scrolls a link of the sticky header "into view", which
+   * moves the page on its own.
+   */
+  const press = async (page: Page, name: string) => {
+    const box = (await menuLink(page, name).boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  };
 
-    await choose(page, 'ტოპ 10', '05 · სატრანსპორტო ტერმინალი, თბილისი');
-    await expect.poll(() => belowHeader(page, '#top li:nth-child(5)')).toBe(16);
+  test('a link that unrolls its bar takes the page to its section, up or down, under the pinned year row; the same link rolls it up and the page stays', async ({page}) => {
+    await openPortfolio(page);
+    const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+    // owner: „რეკომენდაციებს რომ დავაჭერ … უნდა ამოვიდეს … ზემოთ ან ქვემოთ“ — the first click after loading, while
+    // the bar has never held any buttons
+    await press(page, 'რეკომენდაციები');
+    await expect.poll(() => belowRow(page, '#recommendations')).toBe(16);
+    await expect.poll(() => barState(page)).toEqual({open: true, seen: true, underHeader: true});
+    const atRecommendations = await settle(page);
+
+    // up: the rows of works, 16px under the year row, where a row lands
+    await press(page, 'მიმართულებები');
+    await expect.poll(() => belowRow(page, '#expertise')).toBe(16);
+    expect(await settle(page)).toBeLessThan(atRecommendations);
+
+    // down: the top 10
+    await press(page, 'TOP 10');
+    await expect.poll(() => belowRow(page, '#top')).toBe(16);
+    const atTop = await settle(page);
+    expect(atTop).toBeGreaterThan(atRecommendations);
+
+    // read on a little: the same link then rolls the bar up and leaves the page where the reader is
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(scrollY).toBeGreaterThan(atTop + 200);
+    const reading = await settle(page);
+    await press(page, 'TOP 10');
+    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
+    await page.waitForTimeout(400);
+    expect(await scrollY()).toBe(reading);
+  });
+
+  test('unrolled while the year row is just below the header, the bar pushes the row under itself and it pins there', async ({page}) => {
+    await openPortfolio(page);
+    // the row stands 20px under the header, not pinned yet: the bar's 48px will reach over it
+    await page.evaluate(() => {
+      const header = document.querySelector('header')!.getBoundingClientRect().bottom;
+      window.scrollTo({top: window.scrollY + document.querySelector('#timeline > div')!.getBoundingClientRect().top - header - 20, behavior: 'instant'});
+    });
+    await expect.poll(async () => (await pinnedRow(page)).pinned).toBe(false);
+    // the push alone, with the page standing still: the link's own scroll to its section is held off here
+    await page.evaluate(() => {
+      window.scrollTo = () => {};
+    });
+    const before = await page.evaluate(() => window.scrollY);
+    await press(page, 'მიმართულებები');
+    await expect.poll(() => barState(page)).toMatchObject({open: true});
+    await expect.poll(async () => {
+      const row = await pinnedRow(page);
+      return row.pinned && row.top === row.bar;
+    }).toBe(true);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  });
+
+  test('the top 10\'s, the gallery\'s and the recommendations\' menus bring their card into view under the pinned year row', async ({page}) => {
+    await openPortfolio(page);
+    await choose(page, 'TOP 10', '05 · სატრანსპორტო ტერმინალი, თბილისი');
+    await expect.poll(() => belowRow(page, '#top li:nth-child(5)')).toBe(16);
 
     const inItsRow = (section: string, index: number) =>
       page.evaluate(
         ([section, index]) => {
           const card = document.querySelectorAll(`#${section} [data-item]`)[index as number].getBoundingClientRect();
           const row = document.querySelector(`#${section} [data-strip]`)!.getBoundingClientRect();
-          return card.left >= row.left - 1 && card.right <= row.right + 1 && card.top >= 0 && card.bottom <= innerHeight;
+          const years = document.querySelector('#timeline > div')!.getBoundingClientRect();
+          return card.left >= row.left - 1 && card.right <= row.right + 1 && card.top >= years.bottom && card.bottom <= innerHeight;
         },
         [section, index] as const
       );
@@ -1436,34 +1625,59 @@ test.describe('the section menu under the header', () => {
     await expect.poll(() => inItsRow('recommendations', 6)).toBe(true);
   });
 
-  test('Escape, a click outside the header or the link again closes it; a link without parts still jumps', async ({page}) => {
+  test('only its × or the same link rolls it up (Escape too); a click outside keeps it, another link swaps it, a link without parts rolls it up and jumps', async ({page}) => {
     await openPortfolio(page);
-    const link = page.getByRole('link', {name: 'გალერეა'});
-    await link.click();
+    const gallery = menuLink(page, 'გალერეა');
+    // owner: „გათიშვის ღილაკი დაუმატე“ — the × at the bar's right end
+    await gallery.click();
+    const close = bar(page).getByRole('button', {name: 'დახურვა'});
+    const corner = await close.evaluate((button) => innerWidth - button.getBoundingClientRect().right);
+    expect(corner).toBeLessThanOrEqual(64);
+    await close.click();
+    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
+    await expect(gallery).toBeFocused();
+
+    await gallery.click();
     await expect.poll(() => barState(page)).toMatchObject({open: true});
     await page.keyboard.press('Escape');
     await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
-    await expect(link).toBeFocused();
+    await expect(gallery).toBeFocused();
 
-    await link.click();
-    await page.mouse.click(700, 500);
-    await expect.poll(() => barState(page)).toMatchObject({open: false});
-    await link.click();
-    await link.click();
-    await expect.poll(() => barState(page)).toMatchObject({open: false});
+    // a click on the page outside the header leaves it unrolled (the slide takes .25s)
+    await gallery.click();
+    await page.locator('h1').click();
+    await page.waitForTimeout(400);
+    expect(await barState(page)).toEqual({open: true, seen: true, underHeader: true});
+
+    // owner: „სხვას რომ დააჭერ, სხვა ჩაირთოს“ — another link swaps the bar's buttons for its own
+    const top = menuLink(page, 'TOP 10');
+    await top.click();
+    await expect(gallery).toHaveAttribute('aria-expanded', 'false');
+    await expect(top).toHaveAttribute('aria-expanded', 'true');
+    await expect(bar(page).getByRole('button', {name: /^\d\d · /})).toHaveCount(10);
+    await expect.poll(() => barState(page)).toEqual({open: true, seen: true, underHeader: true});
+    await top.click();
+    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
 
     for (const name of ['მთავარი', 'Sazeo', 'პარტნიორები', 'კონტაქტი']) {
-      await expect(page.getByRole('link', {name, exact: true})).not.toHaveAttribute('aria-expanded');
+      await expect(menuLink(page, name)).not.toHaveAttribute('aria-expanded');
     }
-    await page.getByRole('link', {name: 'პარტნიორები'}).click();
+    // a link without parts has nothing to put in the bar: it rolls it up and jumps to its section
+    await top.click();
+    await expect.poll(() => barState(page)).toMatchObject({open: true});
+    await menuLink(page, 'პარტნიორები').click();
     await expect(page).toHaveURL(/#partners$/);
+    await expect.poll(() => barState(page)).toMatchObject({open: false, seen: false});
+    // the jump lands below the year row pinned over the page, not under it
+    await settle(page);
+    expect(await belowRow(page, '#partners')).toBeGreaterThanOrEqual(0);
   });
 });
 
 test.describe('the section menu on a phone', () => {
   test.use({viewport: {width: 390, height: 844}});
 
-  test('the bar unrolls under the two-line header and its buttons scroll sideways inside it', async ({page}) => {
+  test('the bar unrolls under the two-line header, its buttons scroll sideways inside it, the year strip pins under it', async ({page}) => {
     await openPortfolio(page);
     const link = page.getByRole('link', {name: 'მიმართულებები'});
     await link.click();
@@ -1479,6 +1693,17 @@ test.describe('the section menu on a phone', () => {
       };
     });
     expect(state).toEqual({underHeader: true, twoLineHeader: true, scrolls: true, pageX: 0});
+
+    await page.locator('header [role="group"]').getByRole('button', {name: '02 / 06 · წარმოება'}).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const strip = document.querySelector('#timeline > div')!.lastElementChild!;
+          const bar = document.querySelector('header [role="group"]')!.getBoundingClientRect();
+          return strip.hasAttribute('data-pinned') && Math.abs(strip.getBoundingClientRect().top - bar.bottom) < 0.5;
+        })
+      )
+      .toBe(true);
   });
 });
 
@@ -1562,7 +1787,7 @@ test.describe('demo content', () => {
       recommendations: 0,
       gallery: 0,
       partnerProjects: 0,
-      nav: ['#home', '#timeline', '#expertise', '#sazeo', '#top', '#partners', '#contact']
+      nav: ['#home', '#timeline', '#expertise', '#top', '#partners', '#sazeo', '#contact']
     });
     // the healthy control: the dev server draws them
     expect(load('development')).toMatchObject({recommendations: RECOMMENDATIONS.length, gallery: GALLERY_ITEMS.length, partnerProjects: 4});

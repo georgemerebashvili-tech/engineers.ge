@@ -47,11 +47,33 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const timelineUpperRef = useRef<HTMLDivElement>(null);
+  const pinSpaceRef = useRef<HTMLDivElement>(null);
+  // owner, 13.12.2026: the year row stays pinned over the whole page until the menu's „თაიმლაინი“ lets it go
+  const [timelineHeld, setTimelineHeld] = useState(true);
 
   const openModal = useCallback<OpenModalHandler>((content: ModalContent, trigger: HTMLElement, gallery?: readonly ModalContent[]) => {
     setModal({content, trigger, gallery});
   }, []);
   const closeModal = useCallback(() => setModal(null), []);
+
+  // A year picked in the row pinned over a later part of the page (owner, 13.12.2026: „სულ ჩანდეს“) shows its
+  // story where the story is: the page goes back up until the story stands under the row as it does when the
+  // timeline is read from its start. Picked while the story is below the row, nothing moves, as before.
+  const pickYear = (value: number) => {
+    setYear(value);
+    const upper = timelineUpperRef.current;
+    const space = pinSpaceRef.current;
+    const story = upper?.parentElement?.querySelector(`.${styles.storyPanel}`);
+    if (!upper || !space || !story) return;
+    const pinnable = getComputedStyle(upper).display === 'contents' ? upper.lastElementChild! : upper;
+    const row = pinnable.getBoundingClientRect();
+    const box = story.getBoundingClientRect();
+    if (box.top >= row.bottom) return;
+    // held, the row's margin below it is its placeholder's
+    const style = getComputedStyle(pinnable);
+    const gap = parseFloat(space.style.marginBottom || style.marginBottom) || 0;
+    window.scrollTo({top: window.scrollY + box.top - (parseFloat(style.top) + row.height + gap), behavior: smoothBehavior()});
+  };
 
   // <html lang> follows the page language while it is on screen (the design set it from the toggle).
   useEffect(() => {
@@ -95,29 +117,70 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
     const root = rootRef.current;
     const header = headerRef.current;
     const upper = timelineUpperRef.current;
+    const space = pinSpaceRef.current;
+    const section = upper?.parentElement;
     const strip = upper?.lastElementChild;
-    if (!root || !header || !upper || !(strip instanceof HTMLElement)) return;
+    if (!root || !header || !upper || !space || !section || !(strip instanceof HTMLElement)) return;
     let frame = 0;
     const update = () => {
       frame = 0;
       const pinnable = getComputedStyle(upper).display === 'contents' ? strip : upper;
-      const top = header.getBoundingClientRect().height;
-      root.style.setProperty('--top-h', `${top}px`);
-      root.style.setProperty('--pin-h', `${pinnable.getBoundingClientRect().height}px`);
-      (pinnable === upper ? strip : upper).removeAttribute('data-pinned');
-      pinnable.toggleAttribute('data-pinned', pinnable.getBoundingClientRect().top <= top + 0.5);
+      const other = pinnable === upper ? strip : upper;
+      const headerBox = header.getBoundingClientRect();
+      root.style.setProperty('--top-h', `${headerBox.height}px`);
+      // the section menu's bar, while unrolled under the header (section-menu.tsx), holds the pinned row below itself:
+      // what it adds below the header's edge (it starts over the header's 1px border, so not its own height)
+      const bar = header.querySelector('[role="group"][data-open]');
+      root.style.setProperty('--bar-h', `${bar ? Math.max(0, bar.getBoundingClientRect().bottom - headerBox.bottom) : 0}px`);
+      const box = pinnable.getBoundingClientRect();
+      const style = getComputedStyle(pinnable);
+      const free = section.hasAttribute('data-free');
+      root.style.setProperty('--pin-h', `${box.height}px`);
+      // what the row covers at the top of the page wherever it is read: the menu's scroll targets land under it
+      root.style.setProperty('--hold-h', `${free ? 0 : box.height}px`);
+      other.removeAttribute('data-pinned');
+      other.removeAttribute('data-held');
+      other.style.left = other.style.width = '';
+      // owner, 13.12.2026: „სულ ჩანდეს“ — sticky keeps the row up only until the timeline ends. Near that end, while
+      // sticky still holds it where it is, the row is held fixed in the same place instead (data-held) and a
+      // placeholder of its size and margins keeps everything under it where it was; it goes back to sticky when the
+      // page is scrolled up past the place it pinned at. `top` follows the bar's slide in both.
+      const top = parseFloat(style.top);
+      const wasHeld = pinnable.hasAttribute('data-held');
+      // a held row has no margins of its own (a fixed `top` would count them): its placeholder keeps the flow's
+      const margin = wasHeld ? {top: space.style.marginTop, bottom: space.style.marginBottom} : {top: style.marginTop, bottom: style.marginBottom};
+      const natural = wasHeld ? space.getBoundingClientRect().top : box.top;
+      const lastTop =
+        section.getBoundingClientRect().bottom - parseFloat(getComputedStyle(section).paddingBottom) - parseFloat(margin.bottom) - box.height;
+      const held = !free && natural <= top + 0.5 && lastTop < top + innerHeight;
+      pinnable.toggleAttribute('data-held', held);
+      space.style.cssText = held ? `display: block; height: ${box.height}px; margin: ${margin.top} 0 ${margin.bottom}` : '';
+      const across = held ? (wasHeld ? space.getBoundingClientRect() : box) : null;
+      pinnable.style.left = across ? `${across.left}px` : '';
+      pinnable.style.width = across ? `${across.width}px` : '';
+      // pinned = standing at its sticky offset; read from the computed `top`, which follows the slide when the bar
+      // unrolls or rolls up, so the row keeps its background through the move
+      pinnable.toggleAttribute('data-pinned', !free && pinnable.getBoundingClientRect().top <= parseFloat(getComputedStyle(pinnable).top) + 0.5);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
     const sizes = new ResizeObserver(schedule);
     for (const element of [header, upper, strip]) sizes.observe(element);
+    // the bar unrolling or rolling up, and the end of the pinned row's slide that follows it
+    const unrolled = new MutationObserver(schedule);
+    unrolled.observe(header, {subtree: true, attributeFilter: ['data-open']});
+    // and the menu's „თაიმლაინი“ letting the row go or pinning it again
+    unrolled.observe(section, {attributeFilter: ['data-free']});
+    upper.addEventListener('transitionend', schedule);
     window.addEventListener('scroll', schedule, {passive: true});
     window.addEventListener('resize', schedule);
     update();
     return () => {
       cancelAnimationFrame(frame);
       sizes.disconnect();
+      unrolled.disconnect();
+      upper.removeEventListener('transitionend', schedule);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
@@ -130,7 +193,7 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
           <span className={styles.brandMark} aria-hidden="true" />
           <span>{pick(BRAND, lang)}</span>
         </div>
-        <SectionMenu lang={lang} onYear={setYear} />
+        <SectionMenu lang={lang} timelineHeld={timelineHeld} onTimeline={() => setTimelineHeld((held) => !held)} />
         <div className={styles.headActions}>
           <button
             type="button"
@@ -227,7 +290,7 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
           </div>
         </section>
 
-        <section className={styles.timeline} id="timeline">
+        <section className={styles.timeline} id="timeline" data-free={timelineHeld ? undefined : ''}>
           <div ref={timelineUpperRef} className={styles.timelineUpper}>
             <div className={styles.timelineTitle}>
               {/* shown only while this row is pinned (owner, 13.12.2026): the hero's portrait, small, beside the title */}
@@ -237,8 +300,10 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
               <h2>{pick(TIMELINE_COPY.title, lang)}</h2>
               <div className={styles.orangeLine} />
             </div>
-            <YearStrip year={year} lang={lang} onChange={setYear} />
+            <YearStrip year={year} lang={lang} onChange={pickYear} />
           </div>
+          {/* takes the pinned row's place while the row is held fixed past the timeline's end */}
+          <div ref={pinSpaceRef} className={styles.pinSpace} aria-hidden="true" />
           {/* right under the strip: a year's story must appear where the year was picked, not below five carousels */}
           <StoryCard year={year} lang={lang} onOpenModal={openModal} />
           <p className={styles.timelineHelp}>{pick(TIMELINE_COPY.help, lang)}</p>
@@ -247,6 +312,28 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
 
         <Recommendations lang={lang} />
 
+        <TopObjects lang={lang} onOpenModal={openModal} />
+
+        <Partners lang={lang} />
+
+        <Gallery lang={lang} onOpenModal={openModal} />
+
+        {/* no verified awards yet: no section (and no nav link, see NAV_LINKS) */}
+        {AWARD_ITEMS.length > 0 && (
+          <section className={clsx(styles.lower, styles.white)} id="awards">
+            <h2 className={styles.sectionHeading}>{pick(AWARDS.heading, lang)}</h2>
+            <div className={styles.awardGrid}>
+              {AWARD_ITEMS.map((card) => (
+                <div key={card.title.en} className={styles.awardCard}>
+                  <strong>{pick(card.title, lang)}</strong>
+                  <p>{pick(card.text, lang)}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* owner, 13.12.2026: „ეს ჩაიტანე ბოლოში“ — Sazeo closes the page, right before the contact */}
         <section className={styles.sazeo} id="sazeo">
           <div className={styles.sazeoLogo}>
             <span className={styles.slash} />
@@ -273,27 +360,6 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
             unoptimized
           />
         </section>
-
-        <TopObjects lang={lang} onOpenModal={openModal} />
-
-        <Partners lang={lang} />
-
-        <Gallery lang={lang} onOpenModal={openModal} />
-
-        {/* no verified awards yet: no section (and no nav link, see NAV_LINKS) */}
-        {AWARD_ITEMS.length > 0 && (
-          <section className={clsx(styles.lower, styles.white)} id="awards">
-            <h2 className={styles.sectionHeading}>{pick(AWARDS.heading, lang)}</h2>
-            <div className={styles.awardGrid}>
-              {AWARD_ITEMS.map((card) => (
-                <div key={card.title.en} className={styles.awardCard}>
-                  <strong>{pick(card.title, lang)}</strong>
-                  <p>{pick(card.text, lang)}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
 
         <section className={styles.contact} id="contact">
           <h2>{pick(CONTACT.heading, lang)}</h2>

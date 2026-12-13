@@ -1030,7 +1030,8 @@
  * timeline section ends. --top-h is the header's measured height (it wraps on a phone) and data-pinned marks the
  * moment it is pinned (both set in portfolio.tsx): only then does it get the full-width background that the
  * rows scroll under, and a shadow that separates it from them. */
-.root :global(#timeline) .timelineUpper { position: sticky; top: var(--top-h, 52px); z-index: 30; }
+/* --bar-h: the section menu's bar while unrolled under the header (0 otherwise); the row slides with it */
+.root :global(#timeline) .timelineUpper { position: sticky; top: calc(var(--top-h, 52px) + var(--bar-h, 0px)); z-index: 30; transition: top .25s ease; }
 .root .timelineUpper[data-pinned],
 .root .yearNavigation[data-pinned] {
   background: var(--bg);
@@ -1044,12 +1045,12 @@
   .root :global(#timeline) .timelineUpper { padding-top: 8px; }
 }
 /* the "directions" link lands below the pinned row, not under it */
-.root .fiveRows[id] { scroll-margin-top: calc(var(--top-h, 52px) + var(--pin-h, 0px) - 48px); }
+.root .fiveRows[id] { scroll-margin-top: calc(var(--top-h, 52px) + var(--hold-h, 0px) - 48px); }
 @media (max-width: 700px) {
   /* a phone stacks the title over the strip: pinning both would hold a third of the screen, so only the strip pins */
   .root :global(#timeline) .timelineUpper { display: contents; }
   .root .timelineTitle { margin-bottom: 12px; }
-  .root :global(#timeline) .yearNavigation { position: sticky; top: var(--top-h, 52px); z-index: 30; margin-bottom: 14px; }
+  .root :global(#timeline) .yearNavigation { position: sticky; top: calc(var(--top-h, 52px) + var(--bar-h, 0px)); z-index: 30; margin-bottom: 14px; transition: top .25s ease; }
 }
 
 /* ---- Owner revision 13.12.2026: „ეს იკონი ასიმეტრიულია“ — the round prev/next arrows sit in the centre ----
@@ -1455,8 +1456,8 @@
 
 /* The section menu (section-menu.tsx; owner, 13.12.2026: „მიმართულებებს რომ დააჭერ, ქვემოთ ჰორიზონტალურად ლურჯი
  * რომ ჩამოიწიოს … გადასართავი ღილაკები … რომ დააჭერ, ის ამოიწიოს“): a blue bar that unrolls under the header with
- * one 32px button per part of the section, centred, scrolling sideways when they are more than the width; it rolls
- * back up when one is chosen. */
+ * one 32px button per part of the section, centred, scrolling sideways when they are more than the width. It stays
+ * unrolled while parts are chosen (owner: „ან გათიშვის ღილაკს ან იგივე მენიუს ტექსტს“) and marks the one chosen. */
 .root .sectionBar {
   position: absolute;
   top: 100%;
@@ -1471,7 +1472,8 @@
   transition: clip-path .25s ease, visibility 0s linear .25s;
 }
 .root .sectionBar[data-open] { clip-path: inset(0 0 -40px 0); visibility: visible; transition: clip-path .25s ease, visibility 0s; }
-.root .sectionBar ul { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+/* 40px clear on both sides: the × on the right, and the list stays centred */
+.root .sectionBar ul { display: flex; gap: 8px; margin: 0 40px; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .root .sectionBar ul::-webkit-scrollbar { display: none; }
 .root .sectionBar li { flex: none; }
 .root .sectionBar li:first-child { margin-left: auto; }
@@ -1490,9 +1492,26 @@
   cursor: pointer;
 }
 .root .sectionBar button:hover, .root .sectionBar button:focus-visible { border-color: #ff9c4c; color: #ff9c4c; }
+.root .sectionBar button[aria-current="true"] { border-color: #ff9c4c; background: #ff9c4c; color: #0b2944; }
 .root .top nav a[aria-expanded="true"] { color: #ff9c4c; }
+/* „თაიმლაინი“ while it holds the year row at the top of the page */
+.root .top nav a[aria-pressed="true"] { text-decoration: underline 2px #ff9c4c; text-underline-offset: 6px; }
+/* owner, 13.12.2026: „გათიშვის ღილაკი დაუმატე“ — a round × at the bar's right end */
+.root .sectionBar .sectionBarClose {
+  position: absolute;
+  top: 8px;
+  right: clamp(16px, 3.7vw, 64px);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
 
 /* Top 10 (owner, 13.12.2026: „ტოპ 10 ობიექტი საქართველოში … სექციაც გააკეთე“): ranked cards, five across. */
+/* Sazeo moved to the end (owner, 13.12.2026: „ეს ჩაიტანე ბოლოში“), so the top 10 follows the works and the
+   recommendations on the same background: a hairline marks where it starts */
+.root :global(#top) { border-top: 1px solid var(--stroke); }
 .root .topNote { margin: 0 0 24px; font-size: 12px; color: var(--muted); }
 .root .topGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .root .topCard {
@@ -1570,8 +1589,23 @@
   .root .topPhoto img { transition: none; }
   .root .recommendationDots button::before { transition: none; }
   .root .sectionBar, .root .sectionBar[data-open] { transition: none; }
+  .root :global(#timeline) .timelineUpper, .root :global(#timeline) .yearNavigation { transition: none; }
   .root .workCard,
   .root .pinnedPortrait,
   .root .timelineTitle h2,
   .root .timelineTitle .orangeLine { transition: none; }
 }
+
+/* ---- Owner revision 13.12.2026: „თაიმლაინი მაინც რომ არ დაიმალოს და სულ ჩანდეს, სანამ ამ ღილაკს არ დააჭერ“ ----
+ * The year row (on a phone the strip) stays pinned over the whole page, not only over the timeline. Sticky holds it
+ * while the timeline is read; near the timeline's end portfolio.tsx holds it fixed in the same place (data-held) and
+ * shows a placeholder of its size, so nothing under it moves. The menu's „თაიმლაინი“ lets it go: data-free on the
+ * section, and the row stays where it is in the timeline. Sections further down land under it when a link jumps. */
+.root .pinSpace { display: none; }
+.root :global(#timeline)[data-free] .timelineUpper,
+.root :global(#timeline)[data-free] .yearNavigation { position: relative; }
+/* after data-free: a row let go stays fixed until portfolio.tsx takes its placeholder away in the same frame, so the
+   page under it never moves; a fixed `top` would count the row's margins, the placeholder keeps them instead */
+.root :global(#timeline) .timelineUpper[data-held],
+.root :global(#timeline) .yearNavigation[data-held] { position: fixed; margin-top: 0; margin-bottom: 0; }
+.root :global(#timeline) ~ section[id] { scroll-margin-top: calc(58px + var(--hold-h, 0px)); }
