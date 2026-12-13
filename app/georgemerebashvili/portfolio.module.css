@@ -1652,9 +1652,10 @@
   .root .heroStats li .heroStatIcon { width: 20px; height: 20px; }
   .root .heroStats li[data-wide] { grid-column: 1 / -1; }
   .root .heroStats strong { font-size: 20px; line-height: 24px; }
-  /* 10px under 1512px: at 11px „პროფილური პარტნიორი“ needs 152px on Linux Chrome (CI, 13.12.2026) and ~143px on a
-     Mac, and these tiles are 144-145px wide at 1280 and 1440 — cut on every Linux screen. At 10px it has 6-7px to spare
-     on Linux. 11px from 1512px, where the tiles are wider (the owner's screen, unchanged). */
+  /* 10px under 1512px: at 11px „პროფილური პარტნიორი“ is 152px wide on Linux Chrome (CI, 13.12.2026) and ~143px on a
+     Mac, and its box is 144-145px at 1280 and 1440 — on Linux it ran 7-8px into the tile's right padding, ending 1px
+     from the tile's edge. At 10px it has 6-7px to spare there. From 1512px the box is 152px and 11px fits on Linux
+     too (the owner's screen, unchanged). The CI job (Linux) is what checks this: a Mac alone passes it. */
   .root .heroStats li > span { font-size: 10px; line-height: 16px; }
   .root .companyGroup { width: 100%; max-width: none; }
   .root .companyCards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
