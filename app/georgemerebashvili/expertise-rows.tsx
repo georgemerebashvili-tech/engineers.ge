@@ -2,15 +2,14 @@
 
 import clsx from 'clsx';
 import Image from 'next/image';
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 import {DISCIPLINE_LABELS, EXPERTISE_COPY, WORK_ROWS, pick, type Discipline, type Lang, type WorkCard} from './content';
 import {Chevron} from './chevron';
 import type {OpenModalHandler} from './detail-modal';
 import styles from './portfolio.module.css';
 
-/** Every row is a five-card composition. */
-const COUNT = 5;
-const POSITIONS = Array.from({length: COUNT}, (_, index) => index);
+/** Cards drawn on each side of the centre card when a row has enough of them (five on the stage). */
+const VISIBLE = 2;
 
 /** A drag or swipe this far (px) moves the row one card; a shorter one is a click. */
 const SWIPE = 40;
@@ -51,11 +50,21 @@ function Disciplines({disciplines, lang}: {disciplines: readonly Discipline[]; l
   );
 }
 
+/** A card this many places from the centre is still in the DOM (off the stage), so a move of up to two places
+ *  glides in a card that was already there instead of popping one in. */
+const KEEP = 5;
+
 /**
- * One row of works (owner, 13.12.2026): a 5-position carousel whose slide `s` shows the row's five cards rotated
- * so that card `s` is in the centre. Each card is a photo with the work's name and year under it and what it
- * involved (mechanical / electrical) in its corner. The centre card opens the detail dialog, a side card
- * re-centres the row; the arrows, a mouse drag, a finger swipe and a sideways trackpad swipe move it.
+ * One row of works (owner, 13.12.2026): five cards, the current one in the centre. Each card is a photo with the
+ * work's name and year under it and what it involved (mechanical / electrical) in its corner.
+ *
+ * „რომ დავაჭერ უაზროდ დახტის, არადა მარცხნივ ან მარჯვნივ უნდა გადავიდეს ნელა, ანიმაციურად“: the row moves by
+ * cards. `position` is an unbounded card count; every card element is keyed by its place on that endless strip
+ * and is translated by its distance from the centre, so a move glides the same elements sideways (CSS transition),
+ * and the card that was clicked is the one that slides into the centre. Elements more than two places out sit
+ * beyond the stage's clipped edge; the ones that fall off the far end are unmounted and new ones are mounted
+ * there, out of sight, so the strip never visibly wraps. The centre card opens the detail dialog; a side card,
+ * the arrows, the dots, a mouse drag, a finger swipe and a sideways trackpad swipe move the row.
  */
 function WorkRow({
   row,
@@ -73,21 +82,16 @@ function WorkRow({
   onOpenModal: OpenModalHandler;
 }) {
   const [position, setPosition] = useState(0);
-  const centreCards = useRef<Array<HTMLButtonElement | null>>([]);
-  const refocusCentre = useRef(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{x: number; pointer: number} | null>(null);
   const dragged = useRef(false);
 
-  const step = (delta: number) => setPosition((current) => (current + delta + COUNT) % COUNT);
-
-  // A side card is clicked, the rail slides and that card goes inert: keep keyboard focus on the
-  // card that is now in the centre instead of dropping it to <body>.
-  useEffect(() => {
-    if (!refocusCentre.current) return;
-    refocusCentre.current = false;
-    centreCards.current[position]?.focus({preventScroll: true});
-  }, [position]);
+  const count = cards.length;
+  const wrap = (place: number) => ((place % count) + count) % count;
+  const current = wrap(position);
+  // a row of fewer than five works shows each of them once: three cards for three or four works, one for two
+  const visible = Math.min(VISIBLE, Math.floor((count - 1) / 2));
+  const step = (delta: number) => setPosition((value) => value + delta);
 
   // A sideways two-finger swipe on a trackpad arrives as wheel events with deltaX. It moves the row one card
   // per gesture, and it is taken from the browser (non-passive listener), which would otherwise read it as
@@ -109,7 +113,7 @@ function WorkRow({
       if (spent) return;
       travel += event.deltaX;
       if (Math.abs(travel) < WHEEL_SWIPE) return;
-      setPosition((current) => (current + (travel > 0 ? 1 : -1) + COUNT) % COUNT);
+      setPosition((value) => value + (travel > 0 ? 1 : -1));
       spent = true;
     };
     stage.addEventListener('wheel', onWheel, {passive: false});
@@ -119,7 +123,7 @@ function WorkRow({
     };
   }, []);
 
-  const label = (index: number) => pick(cards[index].title, lang);
+  const places = Array.from({length: 2 * KEEP + 1}, (_, index) => position - KEEP + index);
 
   return (
     <section className={clsx(styles.expertiseSection, styles.expertiseRow)} aria-label={title}>
@@ -132,7 +136,7 @@ function WorkRow({
         </button>
         <div
           ref={stageRef}
-          className={styles.expertiseStage}
+          className={styles.workStage}
           role="group"
           aria-label={`${title} — ${pick(EXPERTISE_COPY.carouselSuffix, lang)}`}
           // A mouse drag or a finger swipe moves the row. The pointer is captured only once it has really moved,
@@ -168,85 +172,77 @@ function WorkRow({
             event.stopPropagation();
           }}
         >
-          <div className={styles.fullSlideRail} style={{transform: `translateX(-${position * 20}%)`}}>
-            {POSITIONS.map((slideIndex) => (
-              // Only the slide in view is reachable; the other four are off-screen and must not be
-              // tabbable or announced.
-              <div key={slideIndex} className={styles.fullSlide} inert={slideIndex !== position}>
-                <div className={styles.fullSlideFive}>
-                  {POSITIONS.map((slot) => {
-                    const itemIndex = (slideIndex + slot + 3) % COUNT;
-                    const card = cards[itemIndex];
-                    const centred = slot === 2;
-                    return (
-                      <button
-                        key={slot}
-                        type="button"
-                        ref={
-                          centred
-                            ? (node) => {
-                                centreCards.current[slideIndex] = node;
-                              }
-                            : undefined
-                        }
-                        className={clsx(styles.fullDirectionCard, styles.workCard, centred && styles.centered)}
-                        data-testid={centred && slideIndex === position ? 'expertise-centre-card' : undefined}
-                        onClick={(event) => {
-                          if (!centred) {
-                            refocusCentre.current = true;
-                            setPosition(itemIndex);
-                            return;
-                          }
-                          onOpenModal(
-                            {
-                              kicker: `${card.year} · ${title}`,
-                              title: card.title,
-                              text: {
-                                ka: `${card.text.ka} ფოტო: ${card.image.credit}.`,
-                                en: `${card.text.en} Photo: ${card.image.credit}.`
-                              },
-                              images: [card.image]
-                            },
-                            event.currentTarget
-                          );
-                        }}
-                      >
-                        <span className={styles.workPhoto}>
-                          <Image
-                            src={card.image.src}
-                            width={card.image.width}
-                            height={card.image.height}
-                            alt=""
-                            draggable={false}
-                            unoptimized
-                          />
-                        </span>
-                        <Disciplines disciplines={card.disciplines} lang={lang} />
-                        <span className={styles.workFooter}>
-                          <strong>{label(itemIndex)}</strong>
-                          <span className={styles.workYear}>{card.year}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
+          {places.map((place) => {
+            const offset = place - position;
+            const card = cards[wrap(place)];
+            const centred = offset === 0;
+            // off the stage (or hidden, in a short row): not reachable by Tab and not announced
+            const away = Math.abs(offset) > visible;
+            return (
+              <button
+                key={place}
+                type="button"
+                className={clsx(styles.workCard, centred && styles.centered)}
+                style={{'--offset': offset} as CSSProperties}
+                inert={away}
+                aria-hidden={away || undefined}
+                data-testid={centred ? 'expertise-centre-card' : undefined}
+                onClick={(event) => {
+                  if (!centred) {
+                    // the clicked card itself glides to the centre and keeps focus
+                    step(offset);
+                    return;
+                  }
+                  onOpenModal(
+                    {
+                      kicker: `${card.year} · ${title}`,
+                      title: card.title,
+                      text: {
+                        ka: `${card.text.ka} ფოტო: ${card.image.credit}.`,
+                        en: `${card.text.en} Photo: ${card.image.credit}.`
+                      },
+                      images: [card.image]
+                    },
+                    event.currentTarget
+                  );
+                }}
+              >
+                <span className={styles.workPhoto}>
+                  <Image
+                    src={card.image.src}
+                    width={card.image.width}
+                    height={card.image.height}
+                    alt=""
+                    draggable={false}
+                    unoptimized
+                  />
+                </span>
+                <Disciplines disciplines={card.disciplines} lang={lang} />
+                <span className={styles.workFooter}>
+                  <strong>{pick(card.title, lang)}</strong>
+                  <span className={styles.workYear}>{card.year}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
         <button type="button" className={styles.expertiseNav} aria-label={pick(EXPERTISE_COPY.nextSlide, lang)} onClick={() => step(1)}>
           <Chevron direction="right" />
         </button>
       </div>
       <div className={styles.expertiseDots}>
-        {POSITIONS.map((index) => (
+        {cards.map((_, index) => (
           <button
             key={index}
             type="button"
-            className={clsx(styles.expertiseDot, index === position && styles.active)}
-            aria-label={`${index + 1} / ${COUNT}`}
-            aria-current={index === position ? 'true' : undefined}
-            onClick={() => setPosition(index)}
+            className={clsx(styles.expertiseDot, index === current && styles.active)}
+            aria-label={`${index + 1} / ${count}`}
+            aria-current={index === current ? 'true' : undefined}
+            onClick={() => {
+              // the shorter way round: in a row of five, a dot moves the row at most two cards
+              const ahead = wrap(index - current);
+              step(ahead > count / 2 ? ahead - count : ahead);
+            }}
           />
         ))}
       </div>
@@ -256,13 +252,15 @@ function WorkRow({
 
 /** The stacked rows, carrying `id="expertise"` — the target of the "directions" nav link. */
 export function ExpertiseRows({lang, onOpenModal}: {lang: Lang; onOpenModal: OpenModalHandler}) {
+  // a row with no works is not drawn at all (owner, 27.11.2026: nothing empty or placeholder-like on screen)
+  const rows = WORK_ROWS.filter(({cards}) => cards.length > 0);
   return (
     <div className={styles.fiveRows} id="expertise">
-      {WORK_ROWS.map(({title, cards}, row) => (
+      {rows.map(({title, cards}, row) => (
         <WorkRow
           key={row}
           row={row}
-          rowCount={WORK_ROWS.length}
+          rowCount={rows.length}
           title={pick(title, lang)}
           cards={cards}
           lang={lang}

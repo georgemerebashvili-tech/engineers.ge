@@ -427,7 +427,7 @@ test.describe('portfolio page', () => {
     const centre = row.getByTestId('expertise-centre-card');
     await expect(centre).toContainText('ბიზნეს-ცენტრი, თბილისი');
 
-    // first match in DOM order is the visible slide's side card
+    // the copies of a card that are off the stage are aria-hidden: this is the one right of the centre
     await row.getByRole('button', {name: /სასტუმრო, ბათუმი/}).first().click();
     await expect(centre).toContainText('სასტუმრო, ბათუმი');
     await expect(centre).toBeFocused();
@@ -686,6 +686,54 @@ test.describe('the year strip stays under the header while the timeline scrolls'
   });
 });
 
+/** Owner, 13.12.2026: „რომ ავწევ, ჩემი სურათი გამოაჩინე ზემოთ, პატარაზე“. */
+test.describe('the small portrait in the pinned row', () => {
+  test.use({viewport: {width: 1512, height: 744}});
+
+  const portraitState = (page: Page) =>
+    page.evaluate(() => {
+      const title = document.querySelector('#timeline h2')!.parentElement!;
+      const upper = title.parentElement!;
+      const portrait = title.querySelector('img')!.parentElement!;
+      const range = document.createRange();
+      range.selectNodeContents(title.querySelector('h2')!);
+      const text = range.getBoundingClientRect();
+      const box = portrait.getBoundingClientRect();
+      const img = portrait.querySelector('img')!;
+      return {
+        pinned: upper.hasAttribute('data-pinned'),
+        opacity: Number(getComputedStyle(portrait).opacity),
+        loaded: img.complete && img.naturalWidth > 0,
+        width: box.width,
+        textClear: text.left - box.right,
+        subtitleClear: title.querySelector('p')!.getBoundingClientRect().top - box.bottom,
+        stripClear: upper.lastElementChild!.getBoundingClientRect().left - text.right,
+        height: upper.getBoundingClientRect().height
+      };
+    });
+
+  test('appears beside the title only while the row is pinned, and the row keeps its height', async ({page}) => {
+    await openPortfolio(page);
+    const top = await portraitState(page);
+    expect(top.pinned).toBe(false);
+    expect(top.opacity).toBe(0);
+
+    await scrollToRow(page, 3);
+    // its fade-in is 0.3s
+    await expect.poll(async () => (await portraitState(page)).opacity).toBe(1);
+    const pinned = await portraitState(page);
+    expect(pinned.pinned).toBe(true);
+    expect(pinned.loaded).toBe(true);
+    expect(pinned.width).toBe(56);
+    // the title moves over for it, the subtitle stays below it, and the title still ends before the year strip
+    expect(pinned.textClear).toBeGreaterThanOrEqual(8);
+    expect(pinned.subtitleClear).toBeGreaterThanOrEqual(0);
+    expect(pinned.stripClear).toBeGreaterThanOrEqual(16);
+    // only transforms and opacity change: nothing under the row moves when it pins
+    expect(pinned.height).toBe(top.height);
+  });
+});
+
 test.describe('the year strip on a phone', () => {
   test.use({viewport: {width: 390, height: 844}});
 
@@ -766,19 +814,63 @@ test.describe('the work cards', () => {
 
     const layout = await card.evaluate((element) => {
       const box = element.getBoundingClientRect();
+      const stage = element.closest('[role="group"]')!.getBoundingClientRect();
       const photoBox = element.querySelector('img')!.getBoundingClientRect();
       const name = element.querySelector('strong')!.getBoundingClientRect();
       const icons = element.querySelector('[role="img"]')!.parentElement!.getBoundingClientRect();
       return {
         photoOnTop: photoBox.top - box.top <= 2 && photoBox.width >= box.width - 4,
         nameUnderPhoto: name.top >= photoBox.bottom - 0.5 && name.bottom <= box.bottom + 0.5,
+        // „კონტენტი არ ჩანს ქარდზე“: the stage (it clips) was 184px and cut the 216px card's name and year off
+        cardInsideStage: box.top >= stage.top - 0.5 && box.bottom <= stage.bottom + 0.5,
         iconsTopRight: icons.top - box.top <= 16 && box.right - icons.right <= 16
       };
     });
-    expect(layout).toEqual({photoOnTop: true, nameUnderPhoto: true, iconsTopRight: true});
+    expect(layout).toEqual({photoOnTop: true, nameUnderPhoto: true, cardInsideStage: true, iconsTopRight: true});
     // a work with mechanical works only shows one icon
     const hotel = page.locator('section[aria-label="პროექტირება"]').getByRole('button', {name: /სასტუმრო, ბათუმი/}).first();
     await expect(hotel.getByRole('img')).toHaveCount(1);
+  });
+
+  test('a clicked side card glides into the centre; the row does not jump', async ({page}) => {
+    // owner, 13.12.2026: „რომ დავაჭერ უაზროდ დახტის, არადა მარცხნივ ან მარჯვნივ უნდა გადავიდეს ნელა, ანიმაციურად“
+    await openPortfolio(page);
+    const row = page.locator('section[aria-label="პროექტირება"]');
+    await row.scrollIntoViewIfNeeded();
+    const glide = await row.evaluate(async (section) => {
+      const stage = section.querySelector('[role="group"]')!;
+      const cards = [...stage.querySelectorAll<HTMLElement>(':scope > button:not([aria-hidden])')];
+      const card = cards.find((button) => button.textContent!.includes('სასტუმრო, ბათუმი'))!;
+      const fromCentre = () => {
+        const box = card.getBoundingClientRect();
+        const area = stage.getBoundingClientRect();
+        return box.left + box.width / 2 - (area.left + area.width / 2);
+      };
+      // transitionrun fires when a transition is created, however slow the machine is
+      const moved = new Set<EventTarget>();
+      stage.addEventListener('transitionrun', (event) => {
+        if ((event as TransitionEvent).propertyName === 'transform') moved.add(event.target!);
+      });
+      const before = fromCentre();
+      card.click();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return {
+        before,
+        after: fromCentre(),
+        // the clicked element itself is the one now in the centre (no other copy appears there)
+        centred: card.dataset.testid === 'expertise-centre-card',
+        cardGlided: moved.has(card),
+        cardsGlided: cards.filter((button) => moved.has(button)).length,
+        seconds: parseFloat(getComputedStyle(card).transitionDuration)
+      };
+    });
+    expect(glide.before).toBeGreaterThan(100);
+    expect(Math.abs(glide.after)).toBeLessThanOrEqual(1);
+    expect(glide.centred).toBe(true);
+    expect(glide.cardGlided).toBe(true);
+    // all five cards on the stage slide together, and slowly enough to follow
+    expect(glide.cardsGlided).toBe(5);
+    expect(glide.seconds).toBeGreaterThanOrEqual(0.5);
   });
 
   test('a mouse drag moves the row one card and opens nothing', async ({page}) => {
@@ -846,6 +938,34 @@ test.describe('the work cards on a phone', () => {
     // one line of 15px text is ~20px tall; the old direction-card rule wrapped it to two lines of 17px (43px)
     const height = await name.evaluate((element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).fontSize));
     expect(height).toBeLessThan(1.8);
+  });
+
+  test('one card is on the stage; the next one glides in and Tab reaches only the one that is seen', async ({page}) => {
+    await openPortfolio(page);
+    const row = page.locator('section[aria-label="პროექტირება"]');
+    await row.scrollIntoViewIfNeeded();
+    const seen = () =>
+      row.evaluate((section) => {
+        const stage = section.querySelector('[role="group"]')!.getBoundingClientRect();
+        return [...section.querySelectorAll<HTMLElement>('[role="group"] > button')]
+          .filter((button) => {
+            const box = button.getBoundingClientRect();
+            return getComputedStyle(button).visibility === 'visible' && box.right > stage.left && box.left < stage.right;
+          })
+          .map((button) => ({name: button.querySelector('strong')!.textContent, tabbable: !button.inert}));
+      });
+    expect(await seen()).toEqual([{name: 'ბიზნეს-ცენტრი, თბილისი', tabbable: true}]);
+    // the cards off the stage are hidden, so Tab cannot land on a card nobody sees
+    const reachable = await row.evaluate(
+      (section) =>
+        [...section.querySelectorAll<HTMLElement>('[role="group"] > button')].filter(
+          (button) => !button.inert && getComputedStyle(button).visibility === 'visible'
+        ).length
+    );
+    expect(reachable).toBe(1);
+
+    await row.getByRole('button', {name: 'შემდეგი სლაიდი'}).click();
+    await expect.poll(seen).toEqual([{name: 'სასტუმრო, ბათუმი', tabbable: true}]);
   });
 });
 

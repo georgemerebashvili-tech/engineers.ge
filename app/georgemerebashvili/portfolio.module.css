@@ -1052,23 +1052,62 @@
 
 /* ---- Owner revision 13.12.2026: work cards — photo, name and year under it, what was done in the corner ----
  * „ამ ქარდის რედიზაინი: სურათი, ქვემოთ დასახელება და წელი, ზემოთ იკონი (მექანიკა მარტო თუ ელექტროობაც)“.
- * The cards keep the carousel's slots (.fullDirectionCard) and get a taller stage for the photo. A drag or a
- * swipe moves the row (expertise-rows.tsx): the stage already hands sideways finger moves to the page's script
- * (touch-action: pan-y, the design's own rule), and no text or image is dragged out of it. */
-.root :global(#timeline) .expertiseRow .expertiseStage { height: 240px; user-select: none; -webkit-user-select: none; }
-.root :global(#timeline) .expertiseRow .workCard {
+ * „რომ დავაჭერ უაზროდ დახტის … მარცხნივ ან მარჯვნივ უნდა გადავიდეს ნელა, ანიმაციურად; კონტენტი არ ჩანს ქარდზე“:
+ * every card sits at the stage's centre and is moved out by its distance from it (--offset, set in
+ * expertise-rows.tsx), so a move glides the cards sideways and the clicked card into the centre. Five cards fill
+ * the stage (five widths + four 16px gaps + 8px at each end); the ones further out are past its clipped edge.
+ * The stage and the cards have their own classes, not the design's .expertiseStage / .fullDirectionCard: those
+ * carry `height: 173px !important` and the phone's `display: none` from earlier revisions, which held the stage
+ * at 184px and cut the name and year off the bottom of the 216px centre card. A drag or a swipe moves the row:
+ * the stage hands sideways finger moves to the page's script (touch-action: pan-y), and no text or image is
+ * dragged out of it. */
+.root .workStage {
   position: relative;
-  height: 184px;
-  padding: 0;
-  gap: 0;
-  align-items: stretch;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 240px;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.root :global(#timeline) .expertiseRow .workCard.centered { height: 216px; }
+.root .workCard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc((100% - 80px) / 5);
+  height: 184px;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 1px solid #d8e4f0;
+  border-radius: 13px;
+  background: linear-gradient(135deg,#fff,#f1f6fb);
+  color: #102844;
+  text-align: left;
+  overflow: hidden;
+  box-shadow: 0 5px 16px #0d2c4610;
+  /* 100% in translate() is the card's own width: one step is a card and a 16px gap */
+  transform: translate(calc(-50% + var(--offset, 0) * (100% + 16px)), -50%) scale(var(--scale, 1));
+  transition: transform .6s cubic-bezier(.22,.61,.36,1), height .6s cubic-bezier(.22,.61,.36,1), opacity .6s, visibility .6s, border-color .3s;
+}
+.root .workCard.centered {
+  --scale: 1.025;
+  height: 216px;
+  background: #fff;
+  border: 1.5px solid #ff7a0b;
+  box-shadow: 0 8px 22px #153c601a;
+}
+/* past the edge, or (in a row of fewer than five works) a repeat of a card already on the stage */
+.root .workCard[aria-hidden] { opacity: 0; }
+:global(html.dark) .root .workCard { background: #233b55; color: #fff; border-color: #415b78; }
+:global(html.dark) .root .workCard.centered { border-color: #ff7a0b; }
 .root .workPhoto { display: block; flex: 1; min-height: 0; background: #dfe7f0; }
 .root .workPhoto img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 .root .workFooter { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 16px; }
-/* :global(#timeline) outranks the old direction-card rule that wrapped a card title at 17px on a phone */
-.root :global(#timeline) .workFooter strong { min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.root .workFooter strong { min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .root .workYear { flex: none; font-size: 12px; font-weight: 800; color: var(--orange); }
 .root .workDisciplines { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
 .root .workDiscipline {
@@ -1083,7 +1122,49 @@
 }
 .root .workDiscipline svg { width: 16px; height: 16px; fill: currentColor; }
 @media (max-width: 700px) {
-  .root :global(#timeline) .expertiseRow .expertiseStage { height: 256px; }
-  .root :global(#timeline) .expertiseRow .workCard.centered { height: 232px; }
-  .root :global(#timeline) .workFooter strong { font-size: 15px; }
+  /* one card on the stage; its neighbours glide in from the sides. Off the stage they are hidden, so Tab does not
+     land on a card nobody can see (visibility flips at the end of a glide out and at the start of a glide in). */
+  .root .workStage { height: 256px; }
+  .root .workCard,
+  .root .workCard.centered { --scale: 1; width: min(100% - 16px, 352px); height: 232px; }
+  .root .workCard:not(.centered) { visibility: hidden; }
+  .root .workFooter strong { font-size: 15px; }
+}
+
+/* ---- Owner revision 13.12.2026: „რომ ავწევ, ჩემი სურათი გამოაჩინე ზემოთ, პატარაზე“ ----
+ * While the title + year strip row is pinned under the header (data-pinned, portfolio.tsx), a small round
+ * portrait appears at the left of „ჩემი გზა“ and the heading and its line make room for it. Only transforms and
+ * opacity change: the row keeps its height, so nothing under it moves when it pins. On a phone the title is not
+ * pinned (only the strip is), so the portrait never shows there.
+ * The crop centres the face of portrait.webp (1148x1371): the picture is drawn twice the circle's width and
+ * moved so that its face (53% across, 30% down) lands in the middle. */
+.root .timelineTitle { position: relative; }
+.root .pinnedPortrait {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--orange);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #10253d;
+  opacity: 0;
+  transform: scale(.6);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: opacity .3s, transform .3s;
+}
+.root .pinnedPortrait img { position: absolute; top: -22%; left: -56%; width: 200%; height: auto; max-width: none; }
+.root .timelineTitle h2,
+.root .timelineTitle .orangeLine { transform-origin: left center; transition: transform .3s; }
+.root .timelineUpper[data-pinned] .pinnedPortrait { opacity: 1; transform: none; }
+.root .timelineUpper[data-pinned] .timelineTitle h2 { transform: translateX(72px) scale(.8); }
+.root .timelineUpper[data-pinned] .timelineTitle .orangeLine { transform: translateX(72px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .root .workCard,
+  .root .pinnedPortrait,
+  .root .timelineTitle h2,
+  .root .timelineTitle .orangeLine { transition: none; }
 }

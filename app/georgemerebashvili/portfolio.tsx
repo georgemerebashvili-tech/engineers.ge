@@ -225,6 +225,10 @@ export function Portfolio({initialLang}: {initialLang: Lang}) {
         <section className={styles.timeline} id="timeline">
           <div ref={timelineUpperRef} className={styles.timelineUpper}>
             <div className={styles.timelineTitle}>
+              {/* shown only while this row is pinned (owner, 13.12.2026): the hero's portrait, small, beside the title */}
+              <span className={styles.pinnedPortrait} aria-hidden="true">
+                <Image src="/georgemerebashvili/portrait.webp" alt="" width={1148} height={1371} sizes="112px" />
+              </span>
               <h2>{pick(TIMELINE_COPY.title, lang)}</h2>
               <div className={styles.orangeLine} />
               <p>{pick(TIMELINE_COPY.lead, lang)}</p>
